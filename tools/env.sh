@@ -26,7 +26,7 @@ select_target() {
   local usage="usage: $(basename "$0") --mouse | --rat [--test | --dry-run]"
   case "${1:-}" in
     --mouse) ;;
-    --rat)   die "there is no rat trap firmware yet" ;;
+    --rat)   [ "${2:-}" = --test ] || die "the rat trap only has a wiring test so far: --rat --test" ;;
     *)       die "$usage" ;;
   esac
   ESPHOME_ARGS=()
@@ -35,8 +35,8 @@ select_target() {
   case "${2:-}" in
     "") ;;
     --test)
-      CONFIG=tests/mouse-test.yaml
-      BUILD=tests/.esphome/build/mouse-test ;;
+      CONFIG=tests/${1#--}-test.yaml
+      BUILD=tests/.esphome/build/${1#--}-test ;;
     --dry-run)
       ESPHOME_ARGS=(-s hv_duty 0)
       # own data dir, so a dry-run image never replaces the live one

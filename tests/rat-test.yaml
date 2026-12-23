@@ -1,0 +1,6 @@
+# Rat trap wiring test. See wiring-test.yaml for what the LEDs mean.
+substitutions:
+  test_name: rat-test
+packages:
+  board: !include ../boards/rat-wert2-rev6.yaml
+  test: !include wiring-test.yaml

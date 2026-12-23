@@ -208,7 +208,7 @@ trap until you have found the right pin.
 **High voltage:** the wiring test cannot find these pins. Do not guess them; confirm
 them on the board before flashing a trap with a different layout.
 
-`--rat` is reserved; there is no rat trap firmware yet. `program.sh` takes the serial
+For the rat trap only the wiring test exists so far (`--rat --test`). `program.sh` takes the serial
 port as an optional second argument.
 
 The other tools run through `tools/run.sh`, for example to dump a stock firmware.

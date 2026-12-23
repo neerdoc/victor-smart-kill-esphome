@@ -1,0 +1,13 @@
+# Pin mapping for the rat trap (Woodstream WERT 2.0 REV6).
+# Pins are those the stock firmware uses. Not yet confirmed with the wiring test,
+# and not yet used by any live firmware. Values are GPIO numbers.
+substitutions:
+  pin_plates: "12"        # plate sense, low when bridged
+  pin_hv_a: "13"          # high-voltage drive
+  pin_hv_b: "2"           # high-voltage drive
+  pin_batt_enable: "0"    # low to sample the battery
+  gpio0_high_awake: "false" # stock holds GPIO0 low while awake; may power the plate sense
+  pin_led_blue: "5"
+  pin_led_green: "14"
+  pin_led_red: "15"
+  pin_button_wifi: "4"
