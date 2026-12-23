@@ -15,7 +15,7 @@
 #   (sleep is blocked while "Stay awake" is on, or while a walk-by indicator is active)
 #
 # Pins: GPIO12 catch(active-LOW) | GPIO2 + GPIO13 HV PWM | GPIO0 batt-divider enable(LOW)
-#       GPIO5 blue | GPIO14 red | GPIO15 green | A0 batt | GPIO1/3 used by board (UART off)
+#       GPIO5 blue | GPIO15 red | GPIO14 green | A0 batt | GPIO1/3 used by board (UART off)
 # =============================================================================
 
 packages:

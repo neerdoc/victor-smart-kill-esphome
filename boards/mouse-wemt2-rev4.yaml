@@ -2,5 +2,5 @@
 # Shared by the production firmware and the test programs.
 substitutions:
   pin_led_blue: GPIO5     # Wi-Fi icon on the case
-  pin_led_green: GPIO15
-  pin_led_red: GPIO14
+  pin_led_green: GPIO14
+  pin_led_red: GPIO15

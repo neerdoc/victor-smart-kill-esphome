@@ -57,8 +57,8 @@ Other revisions may differ — check your pin map before flashing.
 | 12 | Catch sense (active-low) |
 | 0  | Battery-divider enable (drive low to sample; **high at boot**) |
 | 13 + 2 | HV transformer drive (PWM, 230.6 Hz) |
-| 15 | Green LED — breathing status (PWM) |
-| 14 | Red LED — catch / needs cleaning |
+| 14 | Green LED — breathing status (PWM) |
+| 15 | Red LED — catch / needs cleaning |
 | 5  | Blue LED — Wi-Fi icon, lit in AP/setup mode |
 | A0 | Battery voltage (via GPIO0-gated divider) |
 | 1 / 3 | Used by the board — **keep UART logging off** |
