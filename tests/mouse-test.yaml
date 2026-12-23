@@ -7,7 +7,7 @@
 # 30 s without input:                deep sleep, all off until something resets it
 # GPIO12 low (plates bridged):       red solid
 # GPIO3 changed:                     green solid
-# GPIO4 low (Wi-Fi button held):     blue solid
+# Wi-Fi button held:                 blue solid
 # GPIO1 changed:                     blue + green solid
 packages:
   board: !include ../boards/mouse-wemt2-rev4.yaml
@@ -26,7 +26,6 @@ esphome:
             pinMode(12, INPUT);
             pinMode(1, INPUT_PULLUP);
             pinMode(3, INPUT_PULLUP);
-            pinMode(4, INPUT_PULLUP);
             delay(20);
             // levels at boot: a later difference means that switch moved
             id(start1) = digitalRead(1);
@@ -49,6 +48,12 @@ globals:
 deep_sleep:
   id: test_sleep        # no duration: only a reset wakes it
 
+binary_sensor:
+  - platform: gpio
+    id: wifi_button
+    internal: true
+    pin: { number: "${pin_button_wifi}", inverted: true, mode: { input: true, pullup: true } }
+
 output:
   - { platform: gpio, id: hv_a, pin: GPIO13 }
   - { platform: gpio, id: hv_b, pin: GPIO2 }
@@ -66,7 +71,7 @@ interval:
           bool b, g, r;
           if (digitalRead(12) == 0)            { b = false; g = false; r = true; }
           else if (digitalRead(3) != id(start3)) { b = false; g = true;  r = false; }
-          else if (digitalRead(4) == 0)          { b = true;  g = false; r = false; }
+          else if (id(wifi_button).state)          { b = true;  g = false; r = false; }
           else if (digitalRead(1) != id(start1)) { b = true;  g = true;  r = false; }
           else if (t < 3000 && ESP.getResetReason() == "Power On")        { b = g = r = true; }
           else if (t < 3000) { b = g = r = (t / 100) % 2; }   // any other reset, incl. wake
@@ -76,7 +81,7 @@ interval:
             r = (t / 167) % 2;   // 3
           }
           if (digitalRead(12) == 0 || digitalRead(1) != id(start1) ||
-              digitalRead(3) != id(start3) || digitalRead(4) == 0)
+              digitalRead(3) != id(start3) || id(wifi_button).state)
             id(last_input) = t;
           id(blue).set_state(b);
           id(green).set_state(g);

@@ -175,6 +175,34 @@ voltage. Disconnect the adapter's TX/RX before testing.
 | Wi-Fi button held (GPIO4) | blue solid |
 | Input on GPIO1 changes | blue and green solid |
 
+### Correcting the pin mapping
+
+Boards differ, so run the wiring test on **each trap** before flashing the firmware.
+The pins that can be changed are in `boards/mouse-wemt2-rev4.yaml`:
+
+| Setting | Default | Wrong if, in the wiring test |
+|---|---|---|
+| `pin_led_blue` | GPIO5 | the blue LED does not blink once per second |
+| `pin_led_green` | GPIO14 | the green LED does not blink twice per second |
+| `pin_led_red` | GPIO15 | the red LED does not blink three times per second |
+| `pin_button_wifi` | GPIO4 | holding the Wi-Fi button does not give solid blue |
+
+**LEDs:** each blink rate belongs to one setting: 1 per second is `pin_led_blue`, 2 is
+`pin_led_green`, 3 is `pin_led_red`. Give each colour the pin of the rate it blinked
+at. For example, if the red LED blinks twice and the green LED three times per second,
+swap `pin_led_green` and `pin_led_red`.
+
+**Wi-Fi button:** with the current settings blue shows the button, so check the LEDs
+first. If holding it lights green (GPIO3) or blue and green (GPIO1), set
+`pin_button_wifi` to that pin. If nothing changes, it is on a pin the test does not watch.
+
+After a change, run `./program.sh --mouse --test` again, then flash the firmware. If
+your traps differ from each other, set the file for the trap you are about to flash.
+
+**Not in the board file:** plate sensing (GPIO12) and the high-voltage drive (GPIO13
+and GPIO2) are written into the firmware. If bridging the plates (cage switch on) does
+not give solid red, do not use the firmware on that trap before finding out why.
+
 `--rat` is reserved; there is no rat trap firmware yet. `program.sh` takes the serial
 port as an optional second argument.
 
