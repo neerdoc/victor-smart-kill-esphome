@@ -7,7 +7,7 @@ substitutions:
   pin_hv_b: "2"           # high-voltage drive
   pin_batt_enable: "0"    # low to sample the battery
   gpio0_high_awake: "true"  # wiring test: GPIO0 level while awake
-  shot_seconds: "20"        # length of the HV shot, as stock does for a mouse
+  shot_seconds: "20"        # length of the HV shot, as stock for a mouse; whole tens
   shot_v_low: "4.7"         # battery volts for the longest HV pulse (stock's 0 %)
   shot_v_high: "6.25"       # battery volts for the shortest HV pulse (stock's 100 %)
   pin_led_blue: "5"       # Wi-Fi icon on the case

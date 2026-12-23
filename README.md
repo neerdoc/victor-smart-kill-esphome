@@ -279,6 +279,9 @@ except that the pulse width follows the calibrated battery voltage, so the batte
 calibration factor matters and the battery type does not. `shot_seconds`,
 `shot_v_low` and `shot_v_high` are set in the board file.
 
+A catch fires in 10 s bursts with a `shot_gap` pause between them, so Home Assistant
+can connect during a long shot. *Shot duration* and *Shot pause time* show the cost.
+
 ## Home Assistant entities
 
 - **Battery voltage**, **Battery %**, **Kill total**

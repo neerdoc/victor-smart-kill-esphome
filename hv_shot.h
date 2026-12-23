@@ -16,7 +16,7 @@ inline uint32_t shot_on_us(float volts, float v_low, float v_high) {
 }
 
 // Blocks for about `seconds`. With enabled = false (dry run) it only waits.
-inline void hv_shot(uint8_t pin_a, uint8_t pin_b, int seconds, uint32_t on_us, bool enabled) {
+inline void hv_shot(uint8_t pin_a, uint8_t pin_b, int seconds, uint32_t on_us, bool soft_start, bool enabled) {
   if (!enabled) {
     for (int i = 0; i < seconds * 10; i++) {
       delay(100);
@@ -26,7 +26,7 @@ inline void hv_shot(uint8_t pin_a, uint8_t pin_b, int seconds, uint32_t on_us, b
   }
   const uint32_t off_us = 2300 - on_us;  // the period stays the same
 
-  for (int i = 0; i < 20; i++) {  // soft start on pin B alone
+  for (int i = 0; soft_start && i < 20; i++) {  // pin B alone, at the start of a shot
     digitalWrite(pin_b, HIGH);
     delay(1);
     digitalWrite(pin_b, LOW);
