@@ -5,7 +5,7 @@
 # Just powered on:                   all three solid for 3 s
 # Reset or woken, plates clear:      all three flash fast for 3 s
 # 30 s without input:                deep sleep, all off until something resets it
-# GPIO12 low (plates bridged):       red solid
+# Plates bridged:                    red solid
 # GPIO3 changed:                     green solid
 # Wi-Fi button held:                 blue solid
 # GPIO1 changed:                     blue + green solid
@@ -23,7 +23,7 @@ esphome:
     - priority: -100
       then:
         - lambda: |-
-            pinMode(12, INPUT);
+            pinMode(${pin_plates}, INPUT);
             pinMode(1, INPUT_PULLUP);
             pinMode(3, INPUT_PULLUP);
             delay(20);
@@ -55,9 +55,9 @@ binary_sensor:
     pin: { number: "${pin_button_wifi}", inverted: true, mode: { input: true, pullup: true } }
 
 output:
-  - { platform: gpio, id: hv_a, pin: GPIO13 }
-  - { platform: gpio, id: hv_b, pin: GPIO2 }
-  - { platform: gpio, id: batt_divider_off, pin: GPIO0 }
+  - { platform: gpio, id: hv_a, pin: "${pin_hv_a}" }
+  - { platform: gpio, id: hv_b, pin: "${pin_hv_b}" }
+  - { platform: gpio, id: batt_divider_off, pin: "${pin_batt_enable}" }
   - { platform: gpio, id: blue, pin: "${pin_led_blue}" }
   - { platform: gpio, id: green, pin: "${pin_led_green}" }
   - { platform: gpio, id: red, pin: "${pin_led_red}" }
@@ -69,7 +69,7 @@ interval:
           if (!id(ready)) return;
           const uint32_t t = millis();
           bool b, g, r;
-          if (digitalRead(12) == 0)            { b = false; g = false; r = true; }
+          if (digitalRead(${pin_plates}) == 0)            { b = false; g = false; r = true; }
           else if (digitalRead(3) != id(start3)) { b = false; g = true;  r = false; }
           else if (id(wifi_button).state)          { b = true;  g = false; r = false; }
           else if (digitalRead(1) != id(start1)) { b = true;  g = true;  r = false; }
@@ -80,7 +80,7 @@ interval:
             g = (t / 250) % 2;   // 2
             r = (t / 167) % 2;   // 3
           }
-          if (digitalRead(12) == 0 || digitalRead(1) != id(start1) ||
+          if (digitalRead(${pin_plates}) == 0 || digitalRead(1) != id(start1) ||
               digitalRead(3) != id(start3) || id(wifi_button).state)
             id(last_input) = t;
           id(blue).set_state(b);

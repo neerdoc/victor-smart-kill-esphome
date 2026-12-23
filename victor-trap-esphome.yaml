@@ -14,8 +14,7 @@
 #                                     not connected          -> sleep 10min (retry)
 #   (sleep is blocked while "Stay awake" is on, or while a walk-by indicator is active)
 #
-# Pins: GPIO12 catch(active-LOW) | GPIO2 + GPIO13 HV PWM | GPIO0 batt-divider enable(LOW)
-#       GPIO5 blue | GPIO15 red | GPIO14 green | A0 batt | GPIO1/3 used by board (UART off)
+# Pins are set in boards/mouse-wemt2-rev4.yaml
 # =============================================================================
 
 packages:
@@ -65,9 +64,9 @@ esphome:
           bool b = false;
           const int steps = ${catch_window_ms} / 20;
           for (int i = 0; i < steps; i++) {
-            if (digitalRead(12) == 0) {               // possible bridge
+            if (digitalRead(${pin_plates}) == 0) {               // possible bridge
               delay(5);
-              if (digitalRead(12) == 0) { b = true; break; }   // confirmed = stop & fire now
+              if (digitalRead(${pin_plates}) == 0) { b = true; break; }   // confirmed = stop & fire now
             }
             delay(20);
           }
@@ -147,7 +146,7 @@ esphome:
             - delay: 200ms                        # let the sense settle after HV
             - if:
                 condition:
-                  lambda: 'return digitalRead(12) == 0;'   # still shorted = body present
+                  lambda: 'return digitalRead(${pin_plates}) == 0;'   # still shorted = body present
                 then:
                   - logger.log: "confirmed kill - body on plates"
                   - lambda: 'id(kill_count) += 1; id(needs_cleaning) = true; global_preferences->sync();'
@@ -295,7 +294,7 @@ binary_sensor:
     pin: { number: "${pin_button_wifi}", inverted: true, mode: { input: true, pullup: true } }
   - platform: gpio
     name: "Plates bridged"
-    pin: { number: GPIO12, inverted: true, mode: { input: true } }   # ON = plates shorted
+    pin: { number: "${pin_plates}", inverted: true, mode: { input: true } }   # ON = plates shorted
   - platform: template
     name: "Needs cleaning"
     device_class: problem
@@ -354,19 +353,19 @@ text_sensor:
 # ------------- Outputs -------------
 output:
   - platform: esp8266_pwm            # HV drive A -> Q8 -> transformer
-    pin: GPIO13
+    pin: ${pin_hv_a}
     id: hv_pwm
     frequency: 230.6 Hz
     min_power: 0.0
     max_power: 1.0
   - platform: esp8266_pwm            # HV drive B (needed for full HV)
-    pin: GPIO2
+    pin: ${pin_hv_b}
     id: hv_pwm2
     frequency: 230.6 Hz
     min_power: 0.0
     max_power: 1.0
   - platform: gpio
-    pin: GPIO0
+    pin: ${pin_batt_enable}
     id: gpio0                        # HIGH normally; pulsed LOW to enable battery divider
   - platform: esp8266_pwm            # green - breathing status while awake
     pin: ${pin_led_green}

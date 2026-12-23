@@ -178,14 +178,17 @@ voltage. Disconnect the adapter's TX/RX before testing.
 ### Correcting the pin mapping
 
 Boards differ, so run the wiring test on **each trap** before flashing the firmware.
-The pins that can be changed are in `boards/mouse-wemt2-rev4.yaml`:
+All pins are set in `boards/mouse-wemt2-rev4.yaml`, as GPIO numbers:
 
-| Setting | Default | Wrong if, in the wiring test |
+| Setting | Default | Check in the wiring test |
 |---|---|---|
-| `pin_led_blue` | GPIO5 | the blue LED does not blink once per second |
-| `pin_led_green` | GPIO14 | the green LED does not blink twice per second |
-| `pin_led_red` | GPIO15 | the red LED does not blink three times per second |
-| `pin_button_wifi` | GPIO4 | holding the Wi-Fi button does not give solid blue |
+| `pin_led_blue` | 5 | blue blinks once per second |
+| `pin_led_green` | 14 | green blinks twice per second |
+| `pin_led_red` | 15 | red blinks three times per second |
+| `pin_button_wifi` | 4 | holding the Wi-Fi button gives solid blue |
+| `pin_plates` | 12 | bridging the plates, cage switch on, gives solid red |
+| `pin_hv_a`, `pin_hv_b` | 13, 2 | **not checked**: the test keeps them off |
+| `pin_batt_enable` | 0 | **not checked** |
 
 **LEDs:** each blink rate belongs to one setting: 1 per second is `pin_led_blue`, 2 is
 `pin_led_green`, 3 is `pin_led_red`. Give each colour the pin of the rate it blinked
@@ -199,9 +202,11 @@ first. If holding it lights green (GPIO3) or blue and green (GPIO1), set
 After a change, run `./program.sh --mouse --test` again, then flash the firmware. If
 your traps differ from each other, set the file for the trap you are about to flash.
 
-**Not in the board file:** plate sensing (GPIO12) and the high-voltage drive (GPIO13
-and GPIO2) are written into the firmware. If bridging the plates (cage switch on) does
-not give solid red, do not use the firmware on that trap before finding out why.
+**Plates:** if bridging them does not give solid red, do not use the firmware on that
+trap until you have found the right pin.
+
+**High voltage:** the wiring test cannot find these pins. Do not guess them; confirm
+them on the board before flashing a trap with a different layout.
 
 `--rat` is reserved; there is no rat trap firmware yet. `program.sh` takes the serial
 port as an optional second argument.

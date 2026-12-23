@@ -1,8 +1,12 @@
 # Pin mapping for the mouse trap (Woodstream WEMT 2.0 REV4).
-# Shared by the production firmware and the test programs.
+# Shared by the production firmware and the wiring test. Values are GPIO numbers.
+# Battery voltage is not listed: the ESP8266 has a single analog input (A0).
 substitutions:
-  pin_led_blue: GPIO5     # Wi-Fi icon on the case
-  pin_led_green: GPIO14
-  pin_led_red: GPIO15
-  pin_button_wifi: GPIO4  # found with the wiring test; does not reset an awake chip
-  # The cage switch has no sense pin of its own: plates only register with it on.
+  pin_plates: "12"        # plate sense, low when bridged (only with the cage switch on)
+  pin_hv_a: "13"          # high-voltage drive
+  pin_hv_b: "2"           # high-voltage drive
+  pin_batt_enable: "0"    # low to sample the battery
+  pin_led_blue: "5"       # Wi-Fi icon on the case
+  pin_led_green: "14"
+  pin_led_red: "15"
+  pin_button_wifi: "4"    # found with the wiring test; does not reset an awake chip
