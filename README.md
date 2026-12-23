@@ -272,6 +272,7 @@ Battery scaling lives on the `Battery voltage` sensor (`multiply: 6.44`) and the
 - **Wake reason** (diagnostic text — Scheduled / Catch / Button / Power on)
 - **Mode** (diagnostic text — LIVE, or TEST when built with the high voltage off)
 - **Stay awake**, **Walk-by red indicator** (switches)
+- **Reset counters** (button — zeroes Kill total and Escape total; only while the trap is awake)
 - **HV test 3s** (button — caution: energizes the plates)
 
 ## ⚠️ Safety

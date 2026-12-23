@@ -465,6 +465,13 @@ switch:
 
 button:
   - platform: template
+    name: "Reset counters"           # Kill total and Escape total; does not re-arm
+    entity_category: config
+    on_press:
+      - lambda: 'id(kill_count) = 0; id(escape_count) = 0; global_preferences->sync();'
+      - component.update: kill_total
+      - component.update: escape_total
+  - platform: template
     name: "HV test 3s (CAUTION)"
     on_press:
       - output.set_level:
