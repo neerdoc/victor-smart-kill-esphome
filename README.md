@@ -266,6 +266,7 @@ Battery scaling lives on the `Battery voltage` sensor (`multiply: 6.44`) and the
 ## Home Assistant entities
 
 - **Battery voltage**, **Battery %**, **Kill total**
+- **Escape total** (shots where the plates were clear afterwards)
 - **Plates bridged** (binary), **Needs cleaning** (binary, Problem), **Status** (binary, connectivity)
 - **Status LED** (green light — breathes while connecting, solid once linked to HA)
 - **Wake reason** (diagnostic text — Scheduled / Catch / Button / Power on)

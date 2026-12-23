@@ -159,12 +159,15 @@ esphome:
                         - output.turn_off: led_catch
                         - delay: 150ms
                 else:
-                  - logger.log: "plates clear after shock - fired but not counted"
+                  - logger.log: "plates clear after shock - counted as an escape"
+                  - lambda: 'id(escape_count) += 1; global_preferences->sync();'
+                  - component.update: escape_total
 
       # --- now the non-urgent stuff ---
       - component.update: wake_reason_s
       - component.update: mode_s
       - component.update: kill_total           # publish every report, not only after a kill
+      - component.update: escape_total
       - light.turn_on:                            # green breathes while awake/reporting
           id: led_status
           effect: "Breathe"
@@ -210,6 +213,10 @@ esphome:
 
 globals:
   - id: kill_count
+    type: int
+    restore_value: true
+    initial_value: '0'
+  - id: escape_count
     type: int
     restore_value: true
     initial_value: '0'
@@ -335,6 +342,12 @@ sensor:
     accuracy_decimals: 0
     update_interval: never
     lambda: 'return id(kill_count);'
+  - platform: template
+    name: "Escape total"             # fired, but the plates were clear afterwards
+    id: escape_total
+    accuracy_decimals: 0
+    update_interval: never
+    lambda: 'return id(escape_count);'
 
 text_sensor:
   - platform: template
