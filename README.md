@@ -166,7 +166,7 @@ voltage. Disconnect the adapter's TX/RX before testing.
 
 | Action | LEDs |
 |---|---|
-| Nothing | blue blinks 1, green 2, red 3 times per second |
+| Nothing | blue, then green, then red blink for 3 s each |
 | Power on | all solid for 3 s |
 | Reset or wake from sleep, plates clear | all flash fast for 3 s |
 | 30 s without input | deep sleep, all off |
@@ -182,18 +182,18 @@ All pins are set in `boards/mouse-wemt2-rev4.yaml`, as GPIO numbers:
 
 | Setting | Default | Check in the wiring test |
 |---|---|---|
-| `pin_led_blue` | 5 | blue blinks once per second |
-| `pin_led_green` | 14 | green blinks twice per second |
-| `pin_led_red` | 15 | red blinks three times per second |
+| `pin_led_blue` | 5 | blinks in the first 3 s are blue |
+| `pin_led_green` | 14 | blinks in the next 3 s are green |
+| `pin_led_red` | 15 | blinks in the last 3 s are red |
 | `pin_button_wifi` | 4 | holding the Wi-Fi button gives solid blue |
 | `pin_plates` | 12 | bridging the plates, cage switch on, gives solid red |
 | `pin_hv_a`, `pin_hv_b` | 13, 2 | **not checked**: the test keeps them off |
 | `pin_batt_enable` | 0 | **not checked** |
 
-**LEDs:** each blink rate belongs to one setting: 1 per second is `pin_led_blue`, 2 is
-`pin_led_green`, 3 is `pin_led_red`. Give each colour the pin of the rate it blinked
-at. For example, if the red LED blinks twice and the green LED three times per second,
-swap `pin_led_green` and `pin_led_red`.
+**LEDs:** the test lights `pin_led_blue`, then `pin_led_green`, then `pin_led_red`,
+so the order you should see is blue, green, red. Give each colour the pin of the turn
+it lit in. For example, if you see blue, red, green, swap `pin_led_green` and
+`pin_led_red`.
 
 **Wi-Fi button:** with the current settings blue shows the button, so check the LEDs
 first. If holding it lights green (GPIO3) or blue and green (GPIO1), set

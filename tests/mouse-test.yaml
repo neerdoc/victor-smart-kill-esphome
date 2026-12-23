@@ -1,7 +1,7 @@
 # Mouse trap wiring test: LED mapping, buttons and plates. No Wi-Fi, high voltage off.
 # Disconnect the serial adapter's TX/RX before testing (GPIO1/3 are watched).
 #
-# Idle (blinks per second):          blue = 1, green = 2, red = 3
+# Idle:                              blue, green, red blink for 3 s each, repeat
 # Just powered on:                   all three solid for 3 s
 # Reset or woken, plates clear:      all three flash fast for 3 s
 # 30 s without input:                deep sleep, all off until something resets it
@@ -76,9 +76,12 @@ interval:
           else if (t < 3000 && ESP.getResetReason() == "Power On")        { b = g = r = true; }
           else if (t < 3000) { b = g = r = (t / 100) % 2; }   // any other reset, incl. wake
           else {
-            b = (t / 500) % 2;   // 1 blink per second
-            g = (t / 250) % 2;   // 2
-            r = (t / 167) % 2;   // 3
+            // one LED at a time, 3 s each: blue, green, red (starts after the 3 s boot pattern)
+            const int turn = ((t - 3000) / 3000) % 3;
+            const bool on = (t / 250) % 2;
+            b = turn == 0 && on;
+            g = turn == 1 && on;
+            r = turn == 2 && on;
           }
           if (digitalRead(${pin_plates}) == 0 || digitalRead(1) != id(start1) ||
               digitalRead(3) != id(start3) || id(wifi_button).state)
