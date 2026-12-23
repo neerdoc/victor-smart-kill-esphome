@@ -157,8 +157,8 @@ For flaky serial links, these scripts flash in small verified chunks. They need
 ```
 
 **Dry run** is for testing catch detection, the lockout and reporting by shorting the
-plates with a wire. A trap flashed this way **will not kill**, and nothing in Home
-Assistant shows the difference, so flash `--mouse` again before putting it back in
+plates with a wire. A trap flashed this way **will not kill**. Home Assistant shows its
+**Mode** as `TEST` instead of `LIVE`; flash `--mouse` again before putting it back in
 service.
 
 `--rat` is reserved; there is no rat trap firmware yet. `program.sh` takes the serial
@@ -221,6 +221,7 @@ Battery scaling lives on the `Battery voltage` sensor (`multiply: 6.44`) and the
 - **Plates bridged** (binary), **Needs cleaning** (binary, Problem), **Status** (binary, connectivity)
 - **Status LED** (green light — breathes while connecting, solid once linked to HA)
 - **Wake reason** (diagnostic text — Scheduled / Catch / Button / Power on)
+- **Mode** (diagnostic text — LIVE, or TEST when built with the high voltage off)
 - **Stay awake**, **Walk-by red indicator** (switches)
 - **HV test 3s** (button — caution: energizes the plates)
 

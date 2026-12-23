@@ -159,6 +159,7 @@ esphome:
 
       # --- now the non-urgent stuff ---
       - component.update: wake_reason_s
+      - component.update: mode_s
       - light.turn_on:                            # green breathes while awake/reporting
           id: led_status
           effect: "Breathe"
@@ -329,6 +330,12 @@ text_sensor:
     entity_category: diagnostic
     update_interval: never
     lambda: 'return {id(wake_reason)};'
+  - platform: template
+    name: "Mode"                    # TEST = built with the high voltage off (dry run)
+    id: mode_s
+    entity_category: diagnostic
+    update_interval: never
+    lambda: 'return {${hv_duty} > 0 ? "LIVE" : "TEST"};'
 
 # ------------- Outputs -------------
 output:
