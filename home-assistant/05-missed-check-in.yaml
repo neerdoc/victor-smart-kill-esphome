@@ -41,7 +41,7 @@ action:
             message: >-
               No report for {{ relative_time(states[repeat.item].last_changed) }}.
               Last battery reading: {{ states(volt_ent) }} V.
-              Possible dead battery, WiFi problem, or crash - press the button on the trap to wake it.
+              Possible dead battery, WiFi problem, or crash - power-cycle the trap to force a check-in.
             data:
               tag: "{{ dev }}-missed"
               group: local-kill

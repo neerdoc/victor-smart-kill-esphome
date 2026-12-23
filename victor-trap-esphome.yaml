@@ -165,7 +165,7 @@ esphome:
           id: led_status
           effect: "Breathe"
 
-      # --- SERVICE / RE-ARM: a human wake (power-on OR the trap's Wi-Fi button) with the
+      # --- SERVICE / RE-ARM: a power-on (or a button press while awake) with the
       #     plates CLEAR means the trap was emptied -> clear the needs-cleaning lockout.
       #     (A timer wake with clear plates does NOT clear it, so re-arm stays manual;
       #      plates still bridged = body present -> never clears.) ---
@@ -443,7 +443,7 @@ button:
           id: hv_pwm2
           level: 0.0
   # (no "Mark cleaned" HA button - re-arm physically: empty the trap, then press the
-  #  trap's Wi-Fi button or power-cycle it with the plates clear. See the SERVICE block.)
+  #  power-cycle it with the plates clear. See the SERVICE block.)
 
 # ------------- Sleep -------------
 deep_sleep:

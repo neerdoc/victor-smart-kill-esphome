@@ -34,8 +34,8 @@ reporting all run on the trap's own ESP8266 and talk only to your LAN.
 - 🔋 **Battery monitoring** — gated divider read, sampled once per wake to sip power.
 - 😴 **Deep sleep** — reports to HA roughly once a day, like the stock trap. The
   ESP8266 can't single-sleep beyond ~3.5 h, so it chains short ~2 h chunks (counted
-  in RTC memory) and only brings up WiFi on the 12th (~24 h). Catches and the button
-  wake it instantly in between via the hardware reset line.
+  in RTC memory) and only brings up WiFi on the 12th (~24 h). Catches wake it
+  instantly in between via the hardware reset line.
 - 🧹 **"Needs cleaning" flag + re-fire lockout** — a confirmed kill latches this flag,
   which **disarms the trap** so it won't re-zap the corpse (or inflate the count) on
   later wakes. It stays latched until you service the trap (see **Servicing** below).
@@ -187,12 +187,10 @@ mirrors the stock trap's "needs cleaned" behavior.
 
 Re-arming is a **physical action at the trap** (an HA button is no good here — the trap
 is asleep almost all the time and only reachable for a few seconds a day). After you've
-emptied the trap so the plates are clear, do either:
+emptied the trap so the plates are clear, **power-cycle** it (pop a battery and back in).
 
-- Press the trap's **Wi-Fi button**, or
-- **Power-cycle** it (pop a battery and back in).
-
-Either one, with the plates clear, clears the lockout and re-arms. If the plates are
+That, with the plates clear, clears the lockout and re-arms. The Wi-Fi button does not
+do this while the trap sleeps: the firmware can't tell the press from a timer wake. If the plates are
 still bridged (body not removed) it won't clear — so you can't accidentally re-arm onto
 a corpse. Until you service it, the trap stays disarmed. (The flag lives in flash, so it
 survives deep sleep and battery changes.)

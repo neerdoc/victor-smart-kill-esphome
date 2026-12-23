@@ -77,7 +77,7 @@ The trap spends almost all its time in deep sleep, which shapes how these automa
   which is why most automations trigger on it.
 - **When it reports:**
   - **Scheduled:** about every 24 h. It wakes every 2 h, but only connects on every 12th wake.
-  - **Catch, button press, battery insert:** reports immediately and restarts the 24 h cycle.
+  - **Catch, battery insert:** reports immediately and restarts the 24 h cycle.
   - **Retry:** if Wi-Fi or HA is unreachable, it sleeps 10 min and tries again.
 - **Triggering on battery voltage changes doesn't work.** The battery is sampled once per
   wake. If the reading matches last time, the sensor never changes and a state trigger
@@ -95,14 +95,13 @@ so an HA restart doesn't re-alert. The message gives the kill number and tells y
 and re-arm the trap. The trap is always live, so a confirmed catch means the HV fired.
 
 > There's no action button on the notification. Re-arming is physical anyway (empty the
-> trap, then press its Wi-Fi button or re-insert the batteries with the plates clear) — the
+> trap, then re-insert the batteries with the plates clear) — the
 > trap is asleep almost all the time, so an HA button couldn't reach it.
 
 ### 02 – Still needs cleaning
 On every check-in where *Needs cleaning* is still on, sends a reminder with how long ago the
 catch happened. It skips the check-in that *was* the catch (wake reason `Catch`) so you don't
-get two alerts at once. It clears when you re-arm the trap physically — press its Wi-Fi
-button or re-insert the batteries with the plates clear.
+get two alerts at once. It clears when you re-arm the trap physically — re-insert the batteries with the plates clear.
 
 ### 03 – Low battery warning / 04 – Critical battery alarm
 Both check the battery on every check-in:
@@ -125,8 +124,8 @@ The **04** alarm uses both the Android and iOS settings (each app ignores the ot
 Runs hourly and checks **every** Local-Kill trap: any ESPHome device with a *Kill total*
 sensor. It alerts when a trap's *Status* has been off for **26 h** (the 24 h report interval
 plus margin for retries), then reminds once a day while it stays silent. Likely causes are a
-dead battery, Wi-Fi out of range, HA down for a long time, or a crashed trap. Press the
-trap's button to force a wake.
+dead battery, Wi-Fi out of range, HA down for a long time, or a crashed trap. Power-cycle
+the trap to force a check-in.
 
 > After an HA restart, `last_changed` resets to the restart time, so the alert is
 > **delayed** (not lost) by however long HA was up before the restart.
