@@ -269,7 +269,7 @@ with a multimeter, then: new factor = current factor × measured volts ÷ *Batte
 | Type | Cells | 100 % | 0 % |
 |---|---|---|---|
 | Alkaline (default) | 4 × 1.5 V | 6.0 V | 4.6 V |
-| NiMH | 4 × 1.2 V | 4.8 V | 4.4 V |
+| NiMH | 4 × 1.2 V | 4.8 V | 4.6 V |
 
 NiMH voltage stays nearly flat for most of the charge, so treat its percentage as rough.
 

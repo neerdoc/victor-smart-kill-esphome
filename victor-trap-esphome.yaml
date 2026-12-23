@@ -32,7 +32,7 @@ substitutions:
   alkaline_full: "6.0"        # Battery % = 100 at or above this voltage
   alkaline_empty: "4.6"       # Battery % = 0 at or below this voltage
   nimh_full: "4.8"
-  nimh_empty: "4.4"
+  nimh_empty: "4.6"
   hv_settle: "100ms"          # brief settle after the boot inrush (was 300ms - the brownout that
                               #   forced 300 was a dead-short bench artifact; a real mouse is a
                               #   resistive load. Shorter settle = less time for the mouse to bolt.)
