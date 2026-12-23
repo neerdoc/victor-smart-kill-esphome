@@ -1,0 +1,6 @@
+# Pin mapping for the mouse trap (Woodstream WEMT 2.0 REV4).
+# Shared by the production firmware and the test programs.
+substitutions:
+  pin_led_blue: GPIO5     # Wi-Fi icon on the case
+  pin_led_green: GPIO15
+  pin_led_red: GPIO14

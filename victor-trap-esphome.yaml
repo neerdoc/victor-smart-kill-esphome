@@ -18,6 +18,9 @@
 #       GPIO5 blue | GPIO14 red | GPIO15 green | A0 batt | GPIO1/3 used by board (UART off)
 # =============================================================================
 
+packages:
+  board: !include boards/mouse-wemt2-rev4.yaml
+
 substitutions:
   node_name: local-kill
   # --- chained heartbeat: one sleep is a short chunk (must stay < ESP8266 ~3.5h limit);
@@ -345,14 +348,14 @@ output:
     pin: GPIO0
     id: gpio0                        # HIGH normally; pulsed LOW to enable battery divider
   - platform: esp8266_pwm            # green - breathing status while awake
-    pin: GPIO15
+    pin: ${pin_led_green}
     id: led_status_pwm
     frequency: 1000 Hz
   - platform: gpio
-    pin: GPIO14
+    pin: ${pin_led_red}
     id: led_catch                    # red - catch / needs cleaning
   - platform: gpio
-    pin: GPIO5
+    pin: ${pin_led_blue}
     id: led_wifi                     # blue (Wi-Fi icon on case) - lit only in AP/setup mode
 
 # green status LED as a dimmable light so it can "breathe" while the trap is awake
