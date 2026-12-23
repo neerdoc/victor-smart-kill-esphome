@@ -30,8 +30,8 @@ action:
     data:
       title: "🐭 {{ trap }} caught something"
       message: >-
-        HV fired - kill #{{ total }}. Empty it, then re-insert the batteries
-        with the plates clear to re-arm.
+        HV fired - kill #{{ total }}. Empty it, then hold the trap's Wi-Fi button
+        (or re-insert the batteries) with the plates clear to re-arm.
       data:
         tag: "{{ dev }}-catch"
         group: local-kill

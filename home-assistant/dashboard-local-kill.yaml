@@ -17,7 +17,7 @@
 #   Needs HA 2024.8 or newer (sections view + perform-action).
 #
 # Controls (switches/buttons) only reach a trap while it's AWAKE - it sleeps
-# ~15 s after reporting. Power-cycle the trap to wake it for a brief
+# ~15 s after reporting. Hold the trap's Wi-Fi button to wake it for a brief
 # window (it stays up only until it has reported, then sleeps again).
 # =============================================================================
 title: Trap
@@ -98,8 +98,8 @@ views:
             content: >-
               <ha-alert alert-type="error" title="Mouse caught">
               Caught {{ relative_time(states.binary_sensor.kitchen_trap_needs_cleaning.last_changed) }} ago.
-              The trap has latched off. Empty it, then <b>re-insert the batteries</b>
-              with the plates clear to re-arm.
+              The trap has latched off. Empty it, then hold its <b>Wi-Fi button</b>
+              (or re-insert the batteries) with the plates clear to re-arm.
               </ha-alert>
             visibility:
               - condition: state
@@ -116,7 +116,7 @@ views:
               {% elif ago > timedelta(hours=26) %}
               <ha-alert alert-type="warning" title="Missed check-in">
               Last heard from {{ relative_time(s.last_changed) }} ago.
-              Check the battery / Wi-Fi, or power-cycle the trap.
+              Check the battery / Wi-Fi, or hold the trap's button.
               </ha-alert>
               {% else %}
               <ha-alert alert-type="info">
@@ -193,15 +193,15 @@ views:
               {% if is_state('binary_sensor.kitchen_trap_status', 'on') %}
               <ha-alert alert-type="success">Trap is awake - controls will work now.</ha-alert>
               {% else %}
-              <ha-alert alert-type="info">Trap is asleep. Power-cycle the trap to
+              <ha-alert alert-type="info">Trap is asleep. Hold the trap's Wi-Fi button to
               wake it, then use these during the brief window before it sleeps again.</ha-alert>
               {% endif %}
           - type: markdown
             content: >-
               <ha-alert alert-type="warning" title="Always live">This trap has no
               arm/disarm - a confirmed catch always fires HV. After a catch it latches
-              off (Needs cleaning); re-arm physically at the trap (empty it, then
-              power-cycle with the plates clear).</ha-alert>
+              off (Needs cleaning); re-arm physically at the trap (empty it, then hold
+              the Wi-Fi button or power-cycle with the plates clear).</ha-alert>
           - type: tile
             entity: switch.kitchen_trap_walk_by_red_indicator
             name: Walk-by red blink
