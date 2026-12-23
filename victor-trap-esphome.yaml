@@ -269,6 +269,11 @@ wifi:
     password: !secret ap_password
 captive_portal:
 
+# The captive portal pulls in safe mode. Every plate bridge resets the chip, so a
+# struggling mouse could count as a boot loop and leave the trap inactive for 5 min.
+safe_mode:
+  disabled: true
+
 api:
   encryption:
     key: !secret api_key
