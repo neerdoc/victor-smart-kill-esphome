@@ -160,6 +160,7 @@ esphome:
       # --- now the non-urgent stuff ---
       - component.update: wake_reason_s
       - component.update: mode_s
+      - component.update: kill_total           # publish every report, not only after a kill
       - light.turn_on:                            # green breathes while awake/reporting
           id: led_status
           effect: "Breathe"
