@@ -264,6 +264,15 @@ In `substitutions:` at the top of `victor-trap-esphome.yaml`:
 for each trap in Home Assistant (default 6.44, `batt_factor_default`). Measure the pack
 with a multimeter, then: new factor = current factor × measured volts ÷ *Battery voltage*.
 
+**Battery type** sets the voltage range behind *Battery %*:
+
+| Type | Cells | 100 % | 0 % |
+|---|---|---|---|
+| Alkaline (default) | 4 × 1.5 V | 6.0 V | 4.6 V |
+| NiMH | 4 × 1.2 V | 4.8 V | 4.4 V |
+
+NiMH voltage stays nearly flat for most of the charge, so treat its percentage as rough.
+
 ## Home Assistant entities
 
 - **Battery voltage**, **Battery %**, **Kill total**
