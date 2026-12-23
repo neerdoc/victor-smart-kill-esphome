@@ -4,3 +4,5 @@ substitutions:
   pin_led_blue: GPIO5     # Wi-Fi icon on the case
   pin_led_green: GPIO14
   pin_led_red: GPIO15
+  pin_button_wifi: GPIO4  # found with the wiring test; does not reset an awake chip
+  # The cage switch has no sense pin of its own: plates only register with it on.

@@ -1,12 +1,13 @@
-# Mouse trap wiring test: LED mapping, buttons and plates. No Wi-Fi, no sleep, high voltage off.
+# Mouse trap wiring test: LED mapping, buttons and plates. No Wi-Fi, high voltage off.
 # Disconnect the serial adapter's TX/RX before testing (GPIO1/3 are watched).
 #
 # Idle (blinks per second):          blue = 1, green = 2, red = 3
 # Just powered on:                   all three solid for 3 s
-# Chip reset, plates clear (button): all three flash fast for 3 s
+# Reset or woken, plates clear:      all three flash fast for 3 s
+# 30 s without input:                deep sleep, all off until something resets it
 # GPIO12 low (plates bridged):       red solid
 # GPIO3 changed:                     green solid
-# GPIO4 changed:                     blue solid
+# GPIO4 changed (Wi-Fi button):      blue solid
 # GPIO1 changed:                     blue + green solid
 packages:
   board: !include ../boards/mouse-wemt2-rev4.yaml
@@ -42,9 +43,13 @@ logger:
 
 globals:
   - { id: ready, type: bool, initial_value: "false" }
+  - { id: last_input, type: uint32_t, initial_value: "0" }
   - { id: start1, type: int, initial_value: "1" }
   - { id: start3, type: int, initial_value: "1" }
   - { id: start4, type: int, initial_value: "1" }
+
+deep_sleep:
+  id: test_sleep        # no duration: only a reset wakes it
 
 output:
   - { platform: gpio, id: hv_a, pin: GPIO13 }
@@ -66,12 +71,25 @@ interval:
           else if (digitalRead(4) != id(start4)) { b = true;  g = false; r = false; }
           else if (digitalRead(1) != id(start1)) { b = true;  g = true;  r = false; }
           else if (t < 3000 && ESP.getResetReason() == "Power On")        { b = g = r = true; }
-          else if (t < 3000 && ESP.getResetReason() == "External System") { b = g = r = (t / 100) % 2; }
+          else if (t < 3000) { b = g = r = (t / 100) % 2; }   // any other reset, incl. wake
           else {
             b = (t / 500) % 2;   // 1 blink per second
             g = (t / 250) % 2;   // 2
             r = (t / 167) % 2;   // 3
           }
+          if (digitalRead(12) == 0 || digitalRead(1) != id(start1) ||
+              digitalRead(3) != id(start3) || digitalRead(4) != id(start4))
+            id(last_input) = t;
           id(blue).set_state(b);
           id(green).set_state(g);
           id(red).set_state(r);
+  - interval: 1s
+    then:
+      - if:
+          condition:
+            lambda: 'return id(ready) && millis() - id(last_input) > 30000;'
+          then:
+            - output.turn_off: blue
+            - output.turn_off: green
+            - output.turn_off: red
+            - deep_sleep.enter: test_sleep

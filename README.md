@@ -168,10 +168,11 @@ voltage. Disconnect the adapter's TX/RX before testing.
 |---|---|
 | Nothing | blue blinks 1, green 2, red 3 times per second |
 | Power on | all solid for 3 s |
-| Reset (a button on the reset line) | all flash fast for 3 s |
+| Reset or wake from sleep, plates clear | all flash fast for 3 s |
+| 30 s without input | deep sleep, all off |
 | Plates bridged | red solid |
 | Input on GPIO3 changes | green solid |
-| Input on GPIO4 changes | blue solid |
+| Wi-Fi button held (GPIO4) | blue solid |
 | Input on GPIO1 changes | blue and green solid |
 
 `--rat` is reserved; there is no rat trap firmware yet. `program.sh` takes the serial
