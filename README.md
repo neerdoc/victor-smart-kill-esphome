@@ -161,6 +161,19 @@ plates with a wire. A trap flashed this way **will not kill**. Home Assistant sh
 **Mode** as `TEST` instead of `LIVE`; flash `--mouse` again before putting it back in
 service.
 
+**Wiring test.** `--test` checks the LEDs, plates and buttons without Wi-Fi or high
+voltage. Disconnect the adapter's TX/RX before testing.
+
+| Action | LEDs |
+|---|---|
+| Nothing | blue blinks 1, green 2, red 3 times per second |
+| Power on | all solid for 3 s |
+| Reset (a button on the reset line) | all flash fast for 3 s |
+| Plates bridged | red solid |
+| Input on GPIO3 changes | green solid |
+| Input on GPIO4 changes | blue solid |
+| Input on GPIO1 changes | blue and green solid |
+
 `--rat` is reserved; there is no rat trap firmware yet. `program.sh` takes the serial
 port as an optional second argument.
 

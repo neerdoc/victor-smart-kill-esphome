@@ -1,16 +1,37 @@
-# LED mapping test. No Wi-Fi, no sleep, high voltage held off.
-# Expected blinks per second:  blue = 1, green = 2, red = 3
+# Wiring test: LED mapping, buttons and plates. No Wi-Fi, no sleep, high voltage off.
+# Disconnect the serial adapter's TX/RX before testing (GPIO1/3 are watched).
+#
+# Idle (blinks per second):          blue = 1, green = 2, red = 3
+# Just powered on:                   all three solid for 3 s
+# Chip reset, plates clear (button): all three flash fast for 3 s
+# GPIO12 low (plates bridged):       red solid
+# GPIO3 changed:                     green solid
+# GPIO4 changed:                     blue solid
+# GPIO1 changed:                     blue + green solid
 packages:
   board: !include ../boards/mouse-wemt2-rev4.yaml
 
 esphome:
   name: led-test
   on_boot:
-    priority: 800
-    then:
-      - output.turn_off: hv_a
-      - output.turn_off: hv_b
-      - output.turn_on: batt_divider_off
+    - priority: 800
+      then:
+        - output.turn_off: hv_a
+        - output.turn_off: hv_b
+        - output.turn_on: batt_divider_off
+    - priority: -100
+      then:
+        - lambda: |-
+            pinMode(12, INPUT);
+            pinMode(1, INPUT_PULLUP);
+            pinMode(3, INPUT_PULLUP);
+            pinMode(4, INPUT_PULLUP);
+            delay(20);
+            // levels at boot: a later difference means that switch moved
+            id(start1) = digitalRead(1);
+            id(start3) = digitalRead(3);
+            id(start4) = digitalRead(4);
+            id(ready) = true;
 
 esp8266:
   board: esp01
@@ -19,23 +40,38 @@ logger:
   level: NONE
   baud_rate: 0          # GPIO1/3 are used by the trap hardware
 
+globals:
+  - { id: ready, type: bool, initial_value: "false" }
+  - { id: start1, type: int, initial_value: "1" }
+  - { id: start3, type: int, initial_value: "1" }
+  - { id: start4, type: int, initial_value: "1" }
+
 output:
   - { platform: gpio, id: hv_a, pin: GPIO13 }
   - { platform: gpio, id: hv_b, pin: GPIO2 }
   - { platform: gpio, id: batt_divider_off, pin: GPIO0 }
-
-switch:
-  - { platform: gpio, id: blue, pin: "${pin_led_blue}", internal: true }
-  - { platform: gpio, id: green, pin: "${pin_led_green}", internal: true }
-  - { platform: gpio, id: red, pin: "${pin_led_red}", internal: true }
+  - { platform: gpio, id: blue, pin: "${pin_led_blue}" }
+  - { platform: gpio, id: green, pin: "${pin_led_green}" }
+  - { platform: gpio, id: red, pin: "${pin_led_red}" }
 
 interval:
-  - interval: 500ms     # 1 blink per second
+  - interval: 20ms
     then:
-      - switch.toggle: blue
-  - interval: 250ms     # 2 blinks per second
-    then:
-      - switch.toggle: green
-  - interval: 167ms     # 3 blinks per second
-    then:
-      - switch.toggle: red
+      - lambda: |-
+          if (!id(ready)) return;
+          const uint32_t t = millis();
+          bool b, g, r;
+          if (digitalRead(12) == 0)            { b = false; g = false; r = true; }
+          else if (digitalRead(3) != id(start3)) { b = false; g = true;  r = false; }
+          else if (digitalRead(4) != id(start4)) { b = true;  g = false; r = false; }
+          else if (digitalRead(1) != id(start1)) { b = true;  g = true;  r = false; }
+          else if (t < 3000 && ESP.getResetReason() == "Power On")        { b = g = r = true; }
+          else if (t < 3000 && ESP.getResetReason() == "External System") { b = g = r = (t / 100) % 2; }
+          else {
+            b = (t / 500) % 2;   // 1 blink per second
+            g = (t / 250) % 2;   // 2
+            r = (t / 167) % 2;   // 3
+          }
+          id(blue).set_state(b);
+          id(green).set_state(g);
+          id(red).set_state(r);
