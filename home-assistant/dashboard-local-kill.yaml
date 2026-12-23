@@ -46,9 +46,9 @@ views:
                   {% set ns.n = ns.n + 1 %}
                   {% set name = device_attr(device_id(s), 'name_by_user') or device_attr(device_id(s), 'name') %}
                   {% set clean = ents | select('match', 'binary_sensor\\..*_needs_cleaning$') | first | default('') %}
-                  {% set volt = ents | select('match', 'sensor\\..*_battery_voltage$') | first | default('') %}
+                  {% set pct = ents | select('match', 'sensor\\..*_battery$') | first | default('') %}
                   {% if is_state(clean, 'on') %}{% set ns.caught = ns.caught + [name] %}{% endif %}
-                  {% if (states(volt) | float(99)) < 5.0 %}{% set ns.low = ns.low + [name] %}{% endif %}
+                  {% if (states(pct) | float(100)) < 30 %}{% set ns.low = ns.low + [name] %}{% endif %}
                   {% if is_state(s, 'off') and now() - states[s].last_changed > timedelta(hours=26) %}{% set ns.missed = ns.missed + [name] %}{% endif %}
                 {% endif %}
               {% endfor %}
@@ -70,8 +70,8 @@ views:
               {%- set clean = ents | select('match', 'binary_sensor\\..*_needs_cleaning$') | first | default('') %}
               {%- set pct = ents | select('match', 'sensor\\..*_battery$') | first | default('') %}
               {%- set volt = ents | select('match', 'sensor\\..*_battery_voltage$') | first | default('') %}
-              {%- set v = states(volt) | float(0) %}
-              | **{{ name }}** | {{ '🐭 Needs emptying' if is_state(clean, 'on') else '✅ Clear' }} | {{ '🚨' if v < 4.8 else ('🪫' if v < 5.0 else '🔋') }} {{ states(pct) }}% ({{ states(volt) }} V) | {{ states(kills) }} | {{ '🟢 now' if is_state(s, 'on') else ('⚠️ ' if now() - states[s].last_changed > timedelta(hours=26) else '') ~ relative_time(states[s].last_changed) ~ ' ago' }} |
+              {%- set p = states(pct) | float(0) %}
+              | **{{ name }}** | {{ '🐭 Needs emptying' if is_state(clean, 'on') else '✅ Clear' }} | {{ '🚨' if p < 15 else ('🪫' if p < 30 else '🔋') }} {{ states(pct) }}% ({{ states(volt) }} V) | {{ states(kills) }} | {{ '🟢 now' if is_state(s, 'on') else ('⚠️ ' if now() - states[s].last_changed > timedelta(hours=26) else '') ~ relative_time(states[s].last_changed) ~ ' ago' }} |
               {%- endif %}
               {%- endfor %}
 
@@ -161,8 +161,8 @@ views:
             max: 100
             needle: true
             severity:
-              green: 40
-              yellow: 20
+              green: 30
+              yellow: 15
               red: 0
           - type: tile
             entity: sensor.kitchen_trap_battery_voltage
@@ -177,10 +177,10 @@ views:
                 name: Voltage
           - type: markdown
             content: >-
-              {% set v = states('sensor.kitchen_trap_battery_voltage') | float(0) %}
-              {% if v < 4.8 %}<ha-alert alert-type="error">Critical - replace batteries now ({{ v }} V)</ha-alert>
-              {% elif v < 5.0 %}<ha-alert alert-type="warning">Low - plan a swap ({{ v }} V)</ha-alert>
-              {% else %}Full 6.40 V · warn below 5.00 V · critical below 4.80 V · empty 4.60 V{% endif %}
+              {% set p = states('sensor.kitchen_trap_battery') | float(0) %}
+              {% if p < 15 %}<ha-alert alert-type="error">Critical - replace batteries now ({{ p | int }}%)</ha-alert>
+              {% elif p < 30 %}<ha-alert alert-type="warning">Low - plan a swap ({{ p | int }}%)</ha-alert>
+              {% else %}Warns below 30% · critical below 15% · follows the Battery type setting{% endif %}
 
       # ---------------------------------------------------------------- Controls
       - type: grid
