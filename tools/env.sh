@@ -19,20 +19,25 @@ find_python() {
     die "$PYTHON lacks esptool or pyserial - set PYTHON in .env"
 }
 
-# Sets CONFIG (the yaml) and IMAGE (the built firmware) for a target flag.
-# A second argument --dry-run (mouse only) builds with the high voltage off.
+# Sets CONFIG (the yaml) and IMAGE (the built firmware): TRAP [MODE]
+#   trap: --mouse | --rat
+#   mode: none (live firmware), --test (wiring test), --dry-run (high voltage off)
 select_target() {
+  local usage="usage: $(basename "$0") --mouse | --rat [--test | --dry-run]"
   case "${1:-}" in
-    --test)  CONFIG=tests/led-test.yaml;       BUILD=tests/.esphome/build/led-test ;;
-    --mouse) CONFIG=victor-trap-esphome.yaml;  BUILD=.esphome/build/local-kill ;;
+    --mouse) ;;
     --rat)   die "there is no rat trap firmware yet" ;;
-    *)       die "usage: $(basename "$0") --test | --mouse [--dry-run] | --rat" ;;
+    *)       die "$usage" ;;
   esac
   ESPHOME_ARGS=()
+  CONFIG=victor-trap-esphome.yaml
+  BUILD=.esphome/build/local-kill
   case "${2:-}" in
     "") ;;
+    --test)
+      CONFIG=tests/mouse-test.yaml
+      BUILD=tests/.esphome/build/mouse-test ;;
     --dry-run)
-      [ "$1" = --mouse ] || die "--dry-run only applies to --mouse"
       ESPHOME_ARGS=(-s hv_duty 0)
       # own data dir, so a dry-run image never replaces the live one
       export ESPHOME_DATA_DIR=$ROOT/.esphome-dryrun

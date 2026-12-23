@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build a firmware: ./build.sh --test | --mouse [--dry-run] | --rat
+# Build a firmware: ./build.sh --mouse | --rat [--test | --dry-run]
 set -euo pipefail
 . "$(dirname "$0")/tools/env.sh"
 select_target "$@"

@@ -151,7 +151,7 @@ For flaky serial links, these scripts flash in small verified chunks. They need
 
 ```bash
 ./build.sh --mouse      # build the trap firmware
-./program.sh --test     # build and flash the LED test
+./program.sh --mouse --test      # build and flash the wiring test
 ./program.sh --mouse    # build and flash the trap firmware
 ./program.sh --mouse --dry-run   # same firmware with the high voltage off
 ```
@@ -161,7 +161,7 @@ plates with a wire. A trap flashed this way **will not kill**. Home Assistant sh
 **Mode** as `TEST` instead of `LIVE`; flash `--mouse` again before putting it back in
 service.
 
-**Wiring test.** `--test` checks the LEDs, plates and buttons without Wi-Fi or high
+**Wiring test.** `--mouse --test` checks the LEDs, plates and buttons without Wi-Fi or high
 voltage. Disconnect the adapter's TX/RX before testing.
 
 | Action | LEDs |
