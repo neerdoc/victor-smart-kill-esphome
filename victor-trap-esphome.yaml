@@ -87,7 +87,7 @@ esphome:
             - lambda: 'id(wake_count) += 1;'
             - logger.log: "intermediate heartbeat wake - back to sleep"
             - deep_sleep.allow: trap_sleep
-            - lambda: 'global_preferences->sync();'   # flush globals (wake_count...) before sleep
+            - lambda: 'id(save_now).execute();'   # flush globals (wake_count...) before sleep
             - deep_sleep.enter:
                 id: trap_sleep
                 sleep_duration: ${chunk_sleep}
@@ -99,7 +99,7 @@ esphome:
           id(hv_brownout) = id(hv_live);
           id(hv_live) = false;
           if (id(hv_brownout)) ESP_LOGW("hv", "BROWNOUT: board reset during the last HV fire");
-      - lambda: 'global_preferences->sync();'
+      - lambda: 'id(save_now).execute();'
       - deep_sleep.prevent: trap_sleep            # don't sleep until we decide
       - output.turn_on: gpio0                     # GPIO0 HIGH (clean boot, divider off)
       - output.turn_off: hv_a
@@ -143,7 +143,7 @@ esphome:
             # Fire in the DARK - NO LED before or during the fire. A mouse bolts at the first
             # light/motion and breaks contact; the red LED only flashes AFTER, to confirm a body.
             # mark HV live in flash; if the board resets mid-fire this flag survives = brownout proof
-            - lambda: 'id(hv_live) = true; global_preferences->sync();'
+            - lambda: 'id(hv_live) = true; id(save_now).execute();'
             # The stock waveform, compensated for the last stored battery reading. Each burst
             # blocks for 10 s; the rest of the firmware runs in the pauses between them.
             - lambda: 'id(gpio0).set_state(${gpio0_high_awake});'   # rat: low, as stock
@@ -170,7 +170,7 @@ esphome:
             - component.update: shot_pause
             - output.turn_on: gpio0
             - lambda: 'id(shot_done_ms) = millis();'
-            - lambda: 'id(hv_live) = false; global_preferences->sync();'   # fire completed cleanly
+            - lambda: 'id(hv_live) = false; id(save_now).execute();'   # fire completed cleanly
             # confirm AFTER the shock (like the stock): a body still across the plates = real kill.
             # Only now do we count it and flag cleaning - a glancing contact that left isn't counted.
             - delay: 200ms                        # let the sense settle after HV
@@ -179,7 +179,7 @@ esphome:
                   lambda: 'return digitalRead(${pin_plates}) == 0;'   # still shorted = body present
                 then:
                   - logger.log: "confirmed kill - body on plates"
-                  - lambda: 'id(kill_count) += 1; id(needs_cleaning) = true; global_preferences->sync();'
+                  - lambda: 'id(kill_count) += 1; id(needs_cleaning) = true; id(save_now).execute();'
                   - component.update: kill_total
                   - repeat:
                       count: 5
@@ -190,7 +190,7 @@ esphome:
                         - delay: 150ms
                 else:
                   - logger.log: "plates clear after shock - counted as an escape"
-                  - lambda: 'id(escape_count) += 1; global_preferences->sync();'
+                  - lambda: 'id(escape_count) += 1; id(save_now).execute();'
                   - component.update: escape_total
             - lambda: 'id(shot_active) = false;'
 
@@ -209,7 +209,7 @@ esphome:
               String r = ESP.getResetReason();
               return (r == "Power On" || r == "External System" || id(button_wake)) && !id(plates_now);
           then:
-            - lambda: 'id(needs_cleaning) = false; global_preferences->sync();'
+            - lambda: 'id(needs_cleaning) = false; id(save_now).execute();'
             - logger.log: "serviced (power-on/button, plates clear) - needs_cleaning cleared & re-armed"
 
       # --- battery: ONE sample per wake (GPIO0 low -> settle -> read -> GPIO0 high) ---
@@ -234,10 +234,30 @@ esphome:
                   lambda: 'return !id(stay_awake) && !(id(walkby) && id(needs_cleaning));'
                 then:
                   - deep_sleep.allow: trap_sleep
-                  - lambda: 'global_preferences->sync();'   # flush globals before sleep
+                  - lambda: 'id(save_now).execute();'   # flush globals before sleep
                   - deep_sleep.enter:
                       id: trap_sleep
                       sleep_duration: ${retry_sleep}
+
+# ------------- Saving -------------
+# A changed global is otherwise only picked up once a second, so syncing alone would
+# miss it. Run this after changing one. List every stored global here.
+script:
+  - id: save_now
+    then:
+      - lambda: |-
+          kill_count->update();
+          escape_count->update();
+          needs_cleaning->update();
+          walkby->update();
+          wake_count->update();
+          hv_live->update();
+          last_batt_raw->update();
+          batt_factor->update();
+          batt_nimh->update();
+          shot_total_s->update();
+          shot_pause_s->update();
+          global_preferences->sync();
 
 globals:
   - id: kill_count
@@ -337,7 +357,7 @@ api:
         then:
           - logger.log: "HA reported - sleeping one chunk"
           - deep_sleep.allow: trap_sleep
-          - lambda: 'global_preferences->sync();'   # flush globals (kill_count...) before sleep
+          - lambda: 'id(save_now).execute();'   # flush globals (kill_count...) before sleep
           - deep_sleep.enter:
               id: trap_sleep
               sleep_duration: ${chunk_sleep}
@@ -449,7 +469,7 @@ number:
     set_action:
       - lambda: |-
           id(batt_factor) = x;
-          global_preferences->sync();
+          id(save_now).execute();
           id(batt_factor_number).publish_state(x);
           if (id(last_batt_raw) > 0) {             // show the effect at once
             id(batt_v).publish_state(id(last_batt_raw));
@@ -467,7 +487,7 @@ select:
     set_action:
       - lambda: |-
           id(batt_nimh) = (x == "NiMH");
-          global_preferences->sync();
+          id(save_now).execute();
           id(batt_type_select).update();
           id(batt_pct).update();
 
@@ -557,7 +577,7 @@ button:
     name: "Reset counters"           # Kill total and Escape total; does not re-arm
     entity_category: config
     on_press:
-      - lambda: 'id(kill_count) = 0; id(escape_count) = 0; global_preferences->sync();'
+      - lambda: 'id(kill_count) = 0; id(escape_count) = 0; id(save_now).execute();'
       - component.update: kill_total
       - component.update: escape_total
   - platform: template
