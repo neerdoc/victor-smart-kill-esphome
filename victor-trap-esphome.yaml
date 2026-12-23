@@ -113,6 +113,18 @@ esphome:
           else if (r == "External System")  id(wake_reason) = "Button";
           else                              id(wake_reason) = std::string(r.c_str());
 
+      # --- publish what is already known, so HA never sees "Unknown" if it connects
+      #     during the fire. These take no noticeable time. ---
+      - component.update: wake_reason_s
+      - component.update: mode_s
+      - component.update: kill_total           # publish every report, not only after a kill
+      - component.update: escape_total
+      - lambda: |-
+          if (id(last_batt_raw) > 0) {             // last stored reading; fresh one follows
+            id(batt_v).publish_state(id(last_batt_raw));
+            id(batt_pct).update();
+          }
+
       # --- CATCH: fire HV AS FAST AS POSSIBLE (before battery sample / breathe / report) ---
       - if:
           condition:
@@ -164,10 +176,6 @@ esphome:
                   - component.update: escape_total
 
       # --- now the non-urgent stuff ---
-      - component.update: wake_reason_s
-      - component.update: mode_s
-      - component.update: kill_total           # publish every report, not only after a kill
-      - component.update: escape_total
       - light.turn_on:                            # green breathes while awake/reporting
           id: led_status
           effect: "Breathe"
@@ -192,6 +200,7 @@ esphome:
       - delay: 50ms
       - output.turn_on: gpio0                     # divider OFF (save power)
       - component.update: batt_pct
+      - lambda: 'id(last_batt_raw) = id(batt_v).get_raw_state();'
 
       # --- API watchdog: wait up to api_timeout; if HA never connects, short-sleep & retry ---
       - delay: ${api_timeout}
@@ -256,6 +265,10 @@ globals:
     type: bool
     restore_value: false         # this-boot: plates bridged at wake (= catch, any reset reason)
     initial_value: 'false'
+  - id: last_batt_raw            # keep last: a new global earlier would move the stored ones
+    type: float
+    restore_value: true          # unfiltered ADC value of the last battery sample
+    initial_value: '0'
 
 logger:
   baud_rate: 0                   # UART off - GPIO1/3 are used by the trap hardware
