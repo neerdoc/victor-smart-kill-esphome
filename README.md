@@ -274,8 +274,9 @@ with a multimeter, then: new factor = current factor × measured volts ÷ *Batte
 NiMH voltage stays nearly flat for most of the charge, so treat its percentage as rough.
 
 The shot itself (`hv_shot.h`) follows the waveform read out of the stock firmware,
-including its battery compensation. Its length and the battery offset are
-`shot_seconds` and `shot_batt_offset` in the board file.
+except that the pulse width follows the calibrated battery voltage, so the battery
+calibration factor matters and the battery type does not. `shot_seconds`,
+`shot_v_low` and `shot_v_high` are set in the board file.
 
 ## Home Assistant entities
 

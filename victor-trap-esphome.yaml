@@ -149,7 +149,7 @@ esphome:
             # for ${shot_seconds} s, so Home Assistant only gets through afterwards.
             - lambda: |-
                 hv_shot(${pin_hv_a}, ${pin_hv_b}, ${shot_seconds},
-                        stock_battery_percent(id(last_batt_raw), ${shot_batt_offset}), ${hv_enabled});
+                        shot_on_us(id(last_batt_raw) * id(batt_factor), ${shot_v_low}, ${shot_v_high}), ${hv_enabled});
             - lambda: 'id(hv_live) = false; global_preferences->sync();'   # fire completed cleanly
             # confirm AFTER the shock (like the stock): a body still across the plates = real kill.
             # Only now do we count it and flag cleaning - a glancing contact that left isn't counted.
@@ -514,7 +514,7 @@ button:
     on_press:
       - lambda: |-
           hv_shot(${pin_hv_a}, ${pin_hv_b}, 3,
-                  stock_battery_percent(id(last_batt_raw), ${shot_batt_offset}), ${hv_enabled});
+                  shot_on_us(id(last_batt_raw) * id(batt_factor), ${shot_v_low}, ${shot_v_high}), ${hv_enabled});
   # (no "Mark cleaned" HA button - re-arm physically: empty the trap, then press the
   #  trap's Wi-Fi button or power-cycle it with the plates clear. See the SERVICE block.)
 

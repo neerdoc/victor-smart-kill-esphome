@@ -6,16 +6,17 @@
 
 #include "esphome/core/application.h"
 
-// Stock battery percentage: (raw ADC counts - 755) * 0.39, plus a per-trap offset.
-// raw is the ADC reading as 0..1. Without a reading, assume full (shortest pulse).
-inline int stock_battery_percent(float raw, int offset) {
-  if (!(raw > 0)) return 100;
-  const int pct = static_cast<int>((raw * 1024.0f - 755.0f) * 0.39f) + offset;
-  return pct < 0 ? 0 : (pct > 100 ? 100 : pct);
+// On-time of the main pulse: 1500 us at v_low or less, 900 us at v_high or more,
+// linear in between. Without a reading, assume full (shortest pulse).
+inline uint32_t shot_on_us(float volts, float v_low, float v_high) {
+  if (!(volts > 0)) return 900;
+  float level = (volts - v_low) / (v_high - v_low);
+  level = level < 0 ? 0 : (level > 1 ? 1 : level);
+  return static_cast<uint32_t>(1500 - 600 * level);
 }
 
 // Blocks for about `seconds`. With enabled = false (dry run) it only waits.
-inline void hv_shot(uint8_t pin_a, uint8_t pin_b, int seconds, int battery_pct, bool enabled) {
+inline void hv_shot(uint8_t pin_a, uint8_t pin_b, int seconds, uint32_t on_us, bool enabled) {
   if (!enabled) {
     for (int i = 0; i < seconds * 10; i++) {
       delay(100);
@@ -23,9 +24,7 @@ inline void hv_shot(uint8_t pin_a, uint8_t pin_b, int seconds, int battery_pct, 
     }
     return;
   }
-  // a fuller battery gets a shorter pulse; the period stays the same
-  const uint32_t on_us = 1500 - 6 * battery_pct;
-  const uint32_t off_us = 800 + 6 * battery_pct;
+  const uint32_t off_us = 2300 - on_us;  // the period stays the same
 
   for (int i = 0; i < 20; i++) {  // soft start on pin B alone
     digitalWrite(pin_b, HIGH);
