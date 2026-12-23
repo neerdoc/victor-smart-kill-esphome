@@ -6,8 +6,8 @@
 # Replace notify.mobile_app_YOUR_PHONE with your notify service, then paste into
 # Settings > Automations > Create > Edit in YAML.
 #
-# Low battery warning: 4.80-5.00 V on a check-in (repeats ~daily).
-# Firmware scale: 6.40 V = 100 %, 4.60 V = 0 %.
+# Low battery warning: Battery % from 15 up to 30 on a check-in (repeats ~daily).
+# The firmware works out Battery % from the Battery type set for each trap.
 alias: "Local-Kill: low battery warning"
 mode: parallel
 trigger:
@@ -24,7 +24,7 @@ variables:
   pct_ent: "{{ device_entities(device_id(trigger.entity_id)) | select('match', 'sensor\\..*_battery$') | first | default('') }}"
 condition:
   - condition: template
-    value_template: "{{ 4.80 <= (states(volt_ent) | float(99)) < 5.00 }}"
+    value_template: "{{ 15 <= (states(pct_ent) | float(100)) < 30 }}"
 action:
   - service: notify.mobile_app_YOUR_PHONE
     data:

@@ -31,14 +31,15 @@ action:
       why_ent:  "{{ ents | select('match', 'sensor\\..*_wake_reason$') | first | default('') }}"
       volts: "{{ states(volt_ent) | float(0) }}"
       pct:   "{{ states(pct_ent) }}"
+      low:   "{{ (states(pct_ent) | float(100)) < 30 }}"
       why:   "{{ states(why_ent) if why_ent else 'unknown' }}"
   - service: notify.mobile_app_YOUR_PHONE
     data:
       title: >-
-        {{ '🪫 ' if volts < 5.0 else '🔋 ' }}{{ trap }} woke ({{ why }})
+        {{ '🪫 ' if low else '🔋 ' }}{{ trap }} woke ({{ why }})
       message: >-
         Battery {{ '%.2f' | format(volts) }} V ({{ pct }}%)
-        {%- if volts < 5.0 %} - getting low, plan a battery swap{% endif %}
+        {%- if low %} - getting low, plan a battery swap{% endif %}
       data:
         tag: "{{ dev }}-battery-report"
         group: local-kill

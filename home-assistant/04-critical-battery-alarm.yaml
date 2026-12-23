@@ -6,7 +6,7 @@
 # Replace notify.mobile_app_YOUR_PHONE with your notify service, then paste into
 # Settings > Automations > Create > Edit in YAML.
 #
-# Critical battery ALARM: below 4.80 V on a check-in. Rings through silent / DND.
+# Critical battery ALARM: Battery % below 15 on a check-in. Rings through silent / DND.
 alias: "Local-Kill: critical battery alarm"
 mode: parallel
 trigger:
@@ -20,15 +20,16 @@ variables:
   ents: "{{ device_entities(device_id(trigger.entity_id)) }}"
   trap: "{{ device_attr(device_id(trigger.entity_id), 'name_by_user') or device_attr(device_id(trigger.entity_id), 'name') }}"
   volt_ent: "{{ device_entities(device_id(trigger.entity_id)) | select('match', 'sensor\\..*_battery_voltage$') | first | default('') }}"
+  pct_ent: "{{ device_entities(device_id(trigger.entity_id)) | select('match', 'sensor\\..*_battery$') | first | default('') }}"
 condition:
   - condition: template
-    value_template: "{{ (states(volt_ent) | float(99)) < 4.80 }}"
+    value_template: "{{ (states(pct_ent) | float(100)) < 15 }}"
 action:
   - service: notify.mobile_app_YOUR_PHONE
     data:
       title: "🚨 {{ trap }} battery CRITICAL"
       message: >-
-        {{ states(volt_ent) }} V - replace batteries now, the trap may stop
+        {{ states(pct_ent) }}% ({{ states(volt_ent) }} V) - replace batteries now, the trap may stop
         killing or reporting.
       data:
         tag: "{{ dev }}-battery"

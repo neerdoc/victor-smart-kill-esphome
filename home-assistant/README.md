@@ -11,8 +11,8 @@ check-in detection.
 | [`00-battery-on-wake-notification.yaml`](00-battery-on-wake-notification.yaml) | Battery report on wake | Every check-in | Normal; replaces that trap's previous report |
 | [`01-mouse-caught.yaml`](01-mouse-caught.yaml) | Mouse caught | *Needs cleaning* goes off → on | High priority / time-sensitive |
 | [`02-needs-cleaning-reminder.yaml`](02-needs-cleaning-reminder.yaml) | Still needs cleaning | Each check-in while *Needs cleaning* is on | Normal; replaces the catch alert |
-| [`03-low-battery-warning.yaml`](03-low-battery-warning.yaml) | Low battery warning | Check-in with battery 4.80–5.00 V | Normal, repeats each check-in |
-| [`04-critical-battery-alarm.yaml`](04-critical-battery-alarm.yaml) | Critical battery alarm | Check-in with battery < 4.80 V | **Alarm**: rings through silent / DND |
+| [`03-low-battery-warning.yaml`](03-low-battery-warning.yaml) | Low battery warning | Check-in with *Battery %* 15–29 | Normal, repeats each check-in |
+| [`04-critical-battery-alarm.yaml`](04-critical-battery-alarm.yaml) | Critical battery alarm | Check-in with *Battery %* below 15 | **Alarm**: rings through silent / DND |
 | [`05-missed-check-in.yaml`](05-missed-check-in.yaml) | Missed check-in | A trap silent for 26 h (then daily) | High priority |
 | [`06-check-in-restored.yaml`](06-check-in-restored.yaml) | Check-in restored | A trap reports again | Clears its missed check-in alert |
 | [`dashboard-local-kill.yaml`](dashboard-local-kill.yaml) | Dashboard | — | Overview of all traps + a tab per trap |
@@ -87,7 +87,7 @@ The trap spends almost all its time in deep sleep, which shapes how these automa
 
 ### 00 – Battery report on wake
 Sends `🔋 Kitchen trap woke (Scheduled)` with voltage and %. The title switches to 🪫
-and adds a swap reminder below 5.0 V. It waits 5 s after connect so fresh values have arrived.
+and adds a swap reminder below 30 %. It waits 5 s after connect so fresh values have arrived.
 
 ### 01 – Mouse caught
 Triggers on *Needs cleaning* going **off → on**. It deliberately ignores `unknown → on`,
@@ -107,14 +107,15 @@ button or re-insert the batteries with the plates clear.
 ### 03 – Low battery warning / 04 – Critical battery alarm
 Both check the battery on every check-in:
 
-| Voltage | Battery % (firmware scale) | Result |
-|---|---|---|
-| ≥ 5.00 V | ≥ ~22 % | nothing |
-| 4.80 – 5.00 V | ~11 – 22 % | **03** warning |
-| < 4.80 V | < ~11 % | **04** alarm |
+| Battery % | Result |
+|---|---|
+| 30 or more | nothing |
+| 15 to 29 | **03** warning |
+| below 15 | **04** alarm |
 
-The firmware treats 6.40 V as 100 % and 4.60 V as 0 %. The 5.0 / 4.8 V thresholds are a
-starting point. Raise them if you find the HV stops charging properly earlier.
+*Battery %* follows the **Battery type** set for each trap, so the same automations work
+for alkaline and NiMH. For alkaline, 30 % is about 5.0 V and 15 % about 4.8 V. NiMH
+voltage stays flat for most of the charge, so expect less advance warning.
 
 The **04** alarm uses both the Android and iOS settings (each app ignores the other's):
 - **Android:** `channel: alarm_stream` plays through the alarm volume, even on silent.
