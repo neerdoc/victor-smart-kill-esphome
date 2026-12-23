@@ -2,3 +2,7 @@ local-kill-hvtest-sleep.yaml
 local-kill-hvtest.yaml
 .esphome/
 secrets.yaml
+# flash dumps can contain credentials
+*.bin
+*.bin.parts/
+*.bin.tmp
