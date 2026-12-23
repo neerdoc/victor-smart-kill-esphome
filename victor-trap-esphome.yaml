@@ -57,6 +57,10 @@ esphome:
       #     A bridged plate IS a catch regardless of reset reason (deep-sleep wakes often
       #     mis-label an external/catch reset as "Deep-Sleep Wake").
       #     delay() yields + feeds the watchdog, so the long loop is safe (same as our 10s HV). ---
+      # the Wi-Fi button also wakes a sleeping trap, but looks like a timer wake;
+      # remember whether it was held at startup
+      - lambda: 'id(button_wake) = id(wifi_button).state;'
+
       - lambda: |-
           bool b = false;
           const int steps = ${catch_window_ms} / 20;
@@ -75,7 +79,7 @@ esphome:
       # skips this and falls through to fire, even if the reset reason mislabels it.
       - if:
           condition:
-            lambda: 'return ESP.getResetReason() == "Deep-Sleep Wake" && (!id(plates_now) || id(needs_cleaning)) && (id(wake_count) + 1) < ${report_cycles};'
+            lambda: 'return ESP.getResetReason() == "Deep-Sleep Wake" && !id(button_wake) && (!id(plates_now) || id(needs_cleaning)) && (id(wake_count) + 1) < ${report_cycles};'
           then:
             - lambda: 'id(wake_count) += 1;'
             - logger.log: "intermediate heartbeat wake - back to sleep"
@@ -104,6 +108,7 @@ esphome:
           // bridged plate = NEW catch only if there isn't already an uncleaned kill on the
           // plates. needs_cleaning stays set until serviced, so the corpse won't be re-zapped.
           if (id(plates_now) && !id(needs_cleaning)) id(wake_reason) = "Catch";
+          else if (id(button_wake))         id(wake_reason) = "Button";
           else if (r == "Deep-Sleep Wake")  id(wake_reason) = "Scheduled";
           else if (r == "Power On")         id(wake_reason) = "Power on";
           else if (r == "External System")  id(wake_reason) = "Button";
@@ -173,7 +178,7 @@ esphome:
           condition:
             lambda: |-
               String r = ESP.getResetReason();
-              return (r == "Power On" || r == "External System") && !id(plates_now);
+              return (r == "Power On" || r == "External System" || id(button_wake)) && !id(plates_now);
           then:
             - lambda: 'id(needs_cleaning) = false; global_preferences->sync();'
             - logger.log: "serviced (power-on/button, plates clear) - needs_cleaning cleared & re-armed"
@@ -237,6 +242,10 @@ globals:
     type: bool
     restore_value: false         # this-boot flag: last reset happened mid-HV-fire
     initial_value: 'false'
+  - id: button_wake
+    type: bool
+    restore_value: false         # this-boot: Wi-Fi button held at startup
+    initial_value: 'false'
   - id: plates_now
     type: bool
     restore_value: false         # this-boot: plates bridged at wake (= catch, any reset reason)
@@ -280,6 +289,10 @@ api:
 
 # ------------- Inputs -------------
 binary_sensor:
+  - platform: gpio
+    id: wifi_button
+    internal: true
+    pin: { number: "${pin_button_wifi}", inverted: true, mode: { input: true, pullup: true } }
   - platform: gpio
     name: "Plates bridged"
     pin: { number: GPIO12, inverted: true, mode: { input: true } }   # ON = plates shorted
