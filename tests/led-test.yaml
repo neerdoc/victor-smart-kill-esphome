@@ -1,0 +1,41 @@
+# LED mapping test. No Wi-Fi, no sleep, high voltage held off.
+# Expected blinks per second:  blue = 1, green = 2, red = 3
+packages:
+  board: !include ../boards/mouse-wemt2-rev4.yaml
+
+esphome:
+  name: led-test
+  on_boot:
+    priority: 800
+    then:
+      - output.turn_off: hv_a
+      - output.turn_off: hv_b
+      - output.turn_on: batt_divider_off
+
+esp8266:
+  board: esp01
+
+logger:
+  level: NONE
+  baud_rate: 0          # GPIO1/3 are used by the trap hardware
+
+output:
+  - { platform: gpio, id: hv_a, pin: GPIO13 }
+  - { platform: gpio, id: hv_b, pin: GPIO2 }
+  - { platform: gpio, id: batt_divider_off, pin: GPIO0 }
+
+switch:
+  - { platform: gpio, id: blue, pin: "${pin_led_blue}", internal: true }
+  - { platform: gpio, id: green, pin: "${pin_led_green}", internal: true }
+  - { platform: gpio, id: red, pin: "${pin_led_red}", internal: true }
+
+interval:
+  - interval: 500ms     # 1 blink per second
+    then:
+      - switch.toggle: blue
+  - interval: 250ms     # 2 blinks per second
+    then:
+      - switch.toggle: green
+  - interval: 167ms     # 3 blinks per second
+    then:
+      - switch.toggle: red
