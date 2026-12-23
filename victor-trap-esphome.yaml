@@ -288,12 +288,10 @@ globals:
     type: uint32_t
     restore_value: false
     initial_value: '0'
-  - id: last_batt_raw            # add new stored globals after this one
+  - id: last_batt_raw            # stored values are found by position
     type: float
     restore_value: true          # unfiltered ADC value of the last battery sample
     initial_value: '0'
-  - { id: shot_total_s, type: float, restore_value: true, initial_value: '0' }   # last shot
-  - { id: shot_pause_s, type: float, restore_value: true, initial_value: '0' }
   - { id: shot_active, type: bool, restore_value: false, initial_value: 'false' }
   - { id: shot_start_ms, type: uint32_t, restore_value: false, initial_value: '0' }
   - { id: shot_fire_ms, type: uint32_t, restore_value: false, initial_value: '0' }
@@ -305,6 +303,9 @@ globals:
     type: bool
     restore_value: true
     initial_value: 'false'
+  # Add new stored globals below, at the very end: moving one resets it.
+  - { id: shot_total_s, type: float, restore_value: true, initial_value: '0' }   # last shot
+  - { id: shot_pause_s, type: float, restore_value: true, initial_value: '0' }
 
 logger:
   baud_rate: 0                   # UART off - GPIO1/3 are used by the trap hardware
