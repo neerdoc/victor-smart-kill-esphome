@@ -8,3 +8,4 @@ secrets.yaml
 *.bin.tmp
 # local settings for the shell scripts
 .env
+.esphome-dryrun/

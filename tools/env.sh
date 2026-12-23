@@ -20,12 +20,24 @@ find_python() {
 }
 
 # Sets CONFIG (the yaml) and IMAGE (the built firmware) for a target flag.
+# A second argument --dry-run (mouse only) builds with the high voltage off.
 select_target() {
   case "${1:-}" in
     --test)  CONFIG=tests/led-test.yaml;       BUILD=tests/.esphome/build/led-test ;;
     --mouse) CONFIG=victor-trap-esphome.yaml;  BUILD=.esphome/build/local-kill ;;
     --rat)   die "there is no rat trap firmware yet" ;;
-    *)       die "usage: $(basename "$0") --test | --mouse | --rat" ;;
+    *)       die "usage: $(basename "$0") --test | --mouse [--dry-run] | --rat" ;;
+  esac
+  ESPHOME_ARGS=()
+  case "${2:-}" in
+    "") ;;
+    --dry-run)
+      [ "$1" = --mouse ] || die "--dry-run only applies to --mouse"
+      ESPHOME_ARGS=(-s hv_duty 0)
+      # own data dir, so a dry-run image never replaces the live one
+      export ESPHOME_DATA_DIR=$ROOT/.esphome-dryrun
+      BUILD=.esphome-dryrun/build/local-kill ;;
+    *) die "unknown option: $2" ;;
   esac
   CONFIG=$ROOT/$CONFIG
   IMAGE=$ROOT/$BUILD/.pioenvs/$(basename "$BUILD")/firmware.factory.bin

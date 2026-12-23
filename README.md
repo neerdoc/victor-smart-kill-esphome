@@ -153,7 +153,13 @@ For flaky serial links, these scripts flash in small verified chunks. They need
 ./build.sh --mouse      # build the trap firmware
 ./program.sh --test     # build and flash the LED test
 ./program.sh --mouse    # build and flash the trap firmware
+./program.sh --mouse --dry-run   # same firmware with the high voltage off
 ```
+
+**Dry run** is for testing catch detection, the lockout and reporting by shorting the
+plates with a wire. A trap flashed this way **will not kill**, and nothing in Home
+Assistant shows the difference, so flash `--mouse` again before putting it back in
+service.
 
 `--rat` is reserved; there is no rat trap firmware yet. `program.sh` takes the serial
 port as an optional second argument.
