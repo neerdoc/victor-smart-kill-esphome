@@ -8,7 +8,7 @@
 - Every esptool call has a timeout; nothing hangs silently.
 
 Usage:
-  python3 chunked_flash.py /dev/cu.usbserial-210 firmware.bin [baud] [chunk_kb]
+  python3 chunked_flash.py /dev/cu.usbserial-XXXX firmware.bin [baud] [chunk_kb]
 
 Setup: GPIO0 jumper on (download mode), plates clear, PSU on.
 """

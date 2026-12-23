@@ -181,8 +181,8 @@ The other tools run through `tools/run.sh`, for example to dump a stock firmware
 Keep the dump outside the repo, since it can contain credentials:
 
 ```bash
-tools/run.sh chunked_reader.py /dev/cu.usbserial-210 ../stock.bin
-tools/run.sh esp_sync_test.py /dev/cu.usbserial-210
+tools/run.sh chunked_reader.py /dev/cu.usbserial-XXXX ../stock.bin
+tools/run.sh esp_sync_test.py /dev/cu.usbserial-XXXX
 ```
 
 **Settings.** The scripts use the Python that `esptool` itself runs on, so no setup is

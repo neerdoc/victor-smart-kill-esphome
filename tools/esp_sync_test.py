@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Minimal ESP8266 ROM sync test, independent of esptool.
 
-Usage:  <python> esp_sync_test.py /dev/cu.usbserial-210 [baud]
+Usage:  <python> esp_sync_test.py /dev/cu.usbserial-XXXX [baud]
 Put the chip in download mode first (GPIO0 low at power-up, boot mode:(1,x)).
 A working link prints response frames starting with 'c0 01 08'.
 """
