@@ -166,7 +166,7 @@ voltage. Disconnect the adapter's TX/RX before testing.
 
 | Action | LEDs |
 |---|---|
-| Nothing | blue, then green, then red blink for 3 s each |
+| Nothing | 3 s each: blue once, green twice, red three times per second |
 | Power on | all solid for 3 s |
 | Reset or wake from sleep, plates clear | all flash fast for 3 s |
 | 30 s without input | deep sleep, all off |
