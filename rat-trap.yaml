@@ -1,0 +1,7 @@
+# Rat trap firmware: the shared configuration plus this trap's board.
+substitutions:
+  node_name: local-kill-rat
+  trap_name: "Local-Kill Rat"
+packages:
+  board: !include boards/rat-wert2-rev6.yaml
+  trap: !include victor-trap-esphome.yaml

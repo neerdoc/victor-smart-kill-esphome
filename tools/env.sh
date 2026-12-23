@@ -24,24 +24,25 @@ find_python() {
 #   mode: none (live firmware), --test (wiring test), --dry-run (high voltage off)
 select_target() {
   local usage="usage: $(basename "$0") --mouse | --rat [--test | --dry-run]"
+  local trap node
   case "${1:-}" in
-    --mouse) ;;
-    --rat)   [ "${2:-}" = --test ] || die "the rat trap only has a wiring test so far: --rat --test" ;;
+    --mouse) trap=mouse node=local-kill ;;
+    --rat)   trap=rat node=local-kill-rat ;;
     *)       die "$usage" ;;
   esac
   ESPHOME_ARGS=()
-  CONFIG=victor-trap-esphome.yaml
-  BUILD=.esphome/build/local-kill
+  CONFIG=$trap-trap.yaml
+  BUILD=.esphome/build/$node
   case "${2:-}" in
     "") ;;
     --test)
-      CONFIG=tests/${1#--}-test.yaml
-      BUILD=tests/.esphome/build/${1#--}-test ;;
+      CONFIG=tests/$trap-test.yaml
+      BUILD=tests/.esphome/build/$trap-test ;;
     --dry-run)
       ESPHOME_ARGS=(-s hv_enabled 0)
       # own data dir, so a dry-run image never replaces the live one
       export ESPHOME_DATA_DIR=$ROOT/.esphome-dryrun
-      BUILD=.esphome-dryrun/build/local-kill ;;
+      BUILD=.esphome-dryrun/build/$node ;;
     *) die "unknown option: $2" ;;
   esac
   CONFIG=$ROOT/$CONFIG

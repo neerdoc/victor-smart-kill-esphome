@@ -14,14 +14,10 @@
 #                                     not connected          -> sleep 10min (retry)
 #   (sleep is blocked while "Stay awake" is on, or while a walk-by indicator is active)
 #
-# Pins are set in boards/mouse-wemt2-rev4.yaml
+# Shared by both traps. Build mouse-trap.yaml or rat-trap.yaml, which add the board.
 # =============================================================================
 
-packages:
-  board: !include boards/mouse-wemt2-rev4.yaml
-
 substitutions:
-  node_name: local-kill
   # --- chained heartbeat: one sleep is a short chunk (must stay < ESP8266 ~3.5h limit);
   #     WiFi/report only fires every report_cycles chunks. 2h x 12 = ~24h, like stock. ---
   chunk_sleep: "2h"           # one deep-sleep chunk
@@ -51,7 +47,7 @@ esphome:
   name: ${node_name}
   includes:
     - hv_shot.h                      # the stock high-voltage waveform
-  friendly_name: "Local-Kill"
+  friendly_name: "${trap_name}"
   name_add_mac_suffix: true          # each trap self-names as ${node_name}-<mac> for easy multi-flash
   on_boot:
     priority: -100
@@ -147,9 +143,12 @@ esphome:
             - lambda: 'id(hv_live) = true; global_preferences->sync();'
             # The stock waveform, compensated for the last stored battery reading. It blocks
             # for ${shot_seconds} s, so Home Assistant only gets through afterwards.
+            - lambda: 'id(gpio0).set_state(${gpio0_high_awake});'   # rat: low, as stock
             - lambda: |-
                 hv_shot(${pin_hv_a}, ${pin_hv_b}, ${shot_seconds},
                         shot_on_us(id(last_batt_raw) * id(batt_factor), ${shot_v_low}, ${shot_v_high}), ${hv_enabled});
+            - output.turn_on: gpio0
+            - lambda: 'id(shot_done_ms) = millis();'
             - lambda: 'id(hv_live) = false; global_preferences->sync();'   # fire completed cleanly
             # confirm AFTER the shock (like the stock): a body still across the plates = real kill.
             # Only now do we count it and flag cleaning - a glancing contact that left isn't counted.
@@ -263,6 +262,10 @@ globals:
     type: bool
     restore_value: false         # this-boot: plates bridged at wake (= catch, any reset reason)
     initial_value: 'false'
+  - id: shot_done_ms             # not stored; 0 until a shot has finished
+    type: uint32_t
+    restore_value: false
+    initial_value: '0'
   - id: last_batt_raw            # keep last: a new global earlier would move the stored ones
     type: float
     restore_value: true          # unfiltered ADC value of the last battery sample
@@ -475,7 +478,7 @@ interval:
             and:
               - not:
                   wifi.connected:
-              - lambda: 'return millis() > 25000;'   # ~AP fallback (normal connect is < 10s)
+              - lambda: 'return millis() - id(shot_done_ms) > 25000;'   # ~AP fallback (normal connect is < 10s)
           then:
             - output.turn_on: led_wifi
           else:
@@ -512,9 +515,11 @@ button:
   - platform: template
     name: "HV test 3s (CAUTION)"
     on_press:
+      - lambda: 'id(gpio0).set_state(${gpio0_high_awake});'   # same level as during a catch
       - lambda: |-
           hv_shot(${pin_hv_a}, ${pin_hv_b}, 3,
                   shot_on_us(id(last_batt_raw) * id(batt_factor), ${shot_v_low}, ${shot_v_high}), ${hv_enabled});
+      - output.turn_on: gpio0
   # (no "Mark cleaned" HA button - re-arm physically: empty the trap, then press the
   #  trap's Wi-Fi button or power-cycle it with the plates clear. See the SERVICE block.)
 
