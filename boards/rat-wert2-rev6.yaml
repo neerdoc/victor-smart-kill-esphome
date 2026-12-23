@@ -7,6 +7,8 @@ substitutions:
   pin_hv_b: "2"           # high-voltage drive
   pin_batt_enable: "0"    # low to sample the battery
   gpio0_high_awake: "false" # stock holds GPIO0 low while awake; may power the plate sense
+  shot_seconds: "120"       # length of the HV shot, as stock does for a rat
+  shot_batt_offset: "0"     # stock battery offset stored on this trap
   pin_led_blue: "5"
   pin_led_green: "14"
   pin_led_red: "15"

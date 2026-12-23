@@ -38,7 +38,7 @@ select_target() {
       CONFIG=tests/${1#--}-test.yaml
       BUILD=tests/.esphome/build/${1#--}-test ;;
     --dry-run)
-      ESPHOME_ARGS=(-s hv_duty 0)
+      ESPHOME_ARGS=(-s hv_enabled 0)
       # own data dir, so a dry-run image never replaces the live one
       export ESPHOME_DATA_DIR=$ROOT/.esphome-dryrun
       BUILD=.esphome-dryrun/build/local-kill ;;

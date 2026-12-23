@@ -7,6 +7,8 @@ substitutions:
   pin_hv_b: "2"           # high-voltage drive
   pin_batt_enable: "0"    # low to sample the battery
   gpio0_high_awake: "true"  # wiring test: GPIO0 level while awake
+  shot_seconds: "20"        # length of the HV shot, as stock does for a mouse
+  shot_batt_offset: "-5"    # stock battery offset, stored on both mouse traps
   pin_led_blue: "5"       # Wi-Fi icon on the case
   pin_led_green: "14"
   pin_led_red: "15"

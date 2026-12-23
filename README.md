@@ -30,7 +30,7 @@ reporting all run on the trap's own ESP8266 and talk only to your LAN.
 
 - 🔌 **100% local** — native Home Assistant API (encrypted), no cloud, no DNS tricks.
 - 🐭 **Catch detection** — hardware wake the instant the plates are bridged.
-- ⚡ **Kill cycle** — 10 s high-voltage pulse on **every** catch (always live).
+- ⚡ **Kill cycle** — the stock high-voltage shot (20 s mouse, 120 s rat) on **every** catch (always live).
 - 🔋 **Battery monitoring** — gated divider read, sampled once per wake to sip power.
 - 😴 **Deep sleep** — reports to HA roughly once a day, like the stock trap. The
   ESP8266 can't single-sleep beyond ~3.5 h, so it chains short ~2 h chunks (counted
@@ -141,7 +141,7 @@ Use a **3.3 V** USB-serial adapter (never 5 V):
 
 > **Always live:** HV fires on every confirmed catch — there is no arm/disarm. Treat
 > the trap as hot the instant it's powered: bridging the plates (a finger, a tool, a
-> stray wire) will trigger the 10 s pulse. Keep it **unpowered** while assembling or
+> stray wire) will trigger the high-voltage shot. Keep it **unpowered** while assembling or
 > handling, and only power it once it's placed.
 
 ### Build and flash scripts
@@ -252,7 +252,7 @@ In `substitutions:` at the top of `victor-trap-esphome.yaml`:
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `node_name` | `local-kill` | Base device name (MAC suffix added automatically) |
-| `hv_duty` | `0.284` | HV PWM duty (static) |
+| `hv_enabled` | `1` | `0` = dry run, no high voltage |
 | `chunk_sleep` | `2h` | One deep-sleep chunk (keep under the ESP8266 ~3.5 h limit) |
 | `report_cycles` | `12` | WiFi report every N chunks (12 × 2h ≈ 24 h) |
 | `retry_sleep` | `10min` | Sleep if HA didn't connect on a report wake |
@@ -272,6 +272,10 @@ with a multimeter, then: new factor = current factor × measured volts ÷ *Batte
 | NiMH | 4 × 1.2 V | 4.8 V | 4.6 V |
 
 NiMH voltage stays nearly flat for most of the charge, so treat its percentage as rough.
+
+The shot itself (`hv_shot.h`) follows the waveform read out of the stock firmware,
+including its battery compensation. Its length and the battery offset are
+`shot_seconds` and `shot_batt_offset` in the board file.
 
 ## Home Assistant entities
 

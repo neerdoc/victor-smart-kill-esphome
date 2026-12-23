@@ -9,7 +9,7 @@
 # Flow each wake:
 #   boot -> GPIO0 high -> (fresh boot + no short? clear needs_cleaning) ->
 #   sample battery (GPIO0 pulsed low 300ms) ->
-#   if catch: red, count++, needs_cleaning=true, ALWAYS-LIVE 10s static HV, green re-confirm ->
+#   if catch: red, count++, needs_cleaning=true, ALWAYS-LIVE stock HV shot, green re-confirm ->
 #   wait for HA API (<= api_timeout): connected -> report 15s -> sleep 6h
 #                                     not connected          -> sleep 10min (retry)
 #   (sleep is blocked while "Stay awake" is on, or while a walk-by indicator is active)
@@ -36,7 +36,7 @@ substitutions:
   hv_settle: "100ms"          # brief settle after the boot inrush (was 300ms - the brownout that
                               #   forced 300 was a dead-short bench artifact; a real mouse is a
                               #   resistive load. Shorter settle = less time for the mouse to bolt.)
-  hv_duty: "0.284"            # STATIC HV duty @ 230.6 Hz (no battery compensation)
+  hv_enabled: "1"             # 0 = dry run: everything works, but no high voltage
   catch_window_ms: "5000"     # after a wake, watch the plates this long (DARK) and fire the instant
                               #   a mouse bridges them - covers a mouse rummaging / flaky contact
 
@@ -49,6 +49,8 @@ preferences:
 
 esphome:
   name: ${node_name}
+  includes:
+    - hv_shot.h                      # the stock high-voltage waveform
   friendly_name: "Local-Kill"
   name_add_mac_suffix: true          # each trap self-names as ${node_name}-<mac> for easy multi-flash
   on_boot:
@@ -60,7 +62,7 @@ esphome:
       #     plates at the one millisecond a single snapshot would check - this waits it out.
       #     A bridged plate IS a catch regardless of reset reason (deep-sleep wakes often
       #     mis-label an external/catch reset as "Deep-Sleep Wake").
-      #     delay() yields + feeds the watchdog, so the long loop is safe (same as our 10s HV). ---
+      #     delay() yields + feeds the watchdog, so the long loop is safe (same as the HV shot). ---
       # the Wi-Fi button also wakes a sleeping trap, but looks like a timer wake;
       # remember whether it was held at startup
       - lambda: 'id(button_wake) = id(wifi_button).state;'
@@ -103,8 +105,8 @@ esphome:
       - lambda: 'global_preferences->sync();'
       - deep_sleep.prevent: trap_sleep            # don't sleep until we decide
       - output.turn_on: gpio0                     # GPIO0 HIGH (clean boot, divider off)
-      - output.set_level: { id: hv_pwm, level: 0.0 }
-      - output.set_level: { id: hv_pwm2, level: 0.0 }
+      - output.turn_off: hv_a
+      - output.turn_off: hv_b
 
       # --- classify from the plate read above: bridged = Catch regardless of reset reason ---
       - lambda: |-
@@ -138,27 +140,16 @@ esphome:
             lambda: 'return id(wake_reason) == std::string("Catch");'
           then:
             - delay: ${hv_settle}                 # brief rail settle after the boot inrush
-            - logger.log: "CATCH - firing HV 10s (always live), dark"
+            - logger.log: "CATCH - firing HV (always live), dark"
             # Fire in the DARK - NO LED before or during the fire. A mouse bolts at the first
             # light/motion and breaks contact; the red LED only flashes AFTER, to confirm a body.
             # mark HV live in flash; if the board resets mid-fire this flag survives = brownout proof
             - lambda: 'id(hv_live) = true; global_preferences->sync();'
-            # Fire FULL duty immediately - hardest, fastest hit so the mouse can't react.
-            # (rail is already stabilized by the hv_settle delay above; brownout detector
-            #  stays on - if a real kill ever trips it, reconsider a ramp or lower duty)
-            - output.set_level:
-                id: hv_pwm
-                level: ${hv_duty}
-            - output.set_level:
-                id: hv_pwm2
-                level: ${hv_duty}
-            - delay: 10s
-            - output.set_level:
-                id: hv_pwm
-                level: 0.0
-            - output.set_level:
-                id: hv_pwm2
-                level: 0.0
+            # The stock waveform, compensated for the last stored battery reading. It blocks
+            # for ${shot_seconds} s, so Home Assistant only gets through afterwards.
+            - lambda: |-
+                hv_shot(${pin_hv_a}, ${pin_hv_b}, ${shot_seconds},
+                        stock_battery_percent(id(last_batt_raw), ${shot_batt_offset}), ${hv_enabled});
             - lambda: 'id(hv_live) = false; global_preferences->sync();'   # fire completed cleanly
             # confirm AFTER the shock (like the stock): a body still across the plates = real kill.
             # Only now do we count it and flag cleaning - a glancing contact that left isn't counted.
@@ -390,7 +381,7 @@ text_sensor:
     id: mode_s
     entity_category: diagnostic
     update_interval: never
-    lambda: 'return {${hv_duty} > 0 ? "LIVE" : "TEST"};'
+    lambda: 'return {${hv_enabled} ? "LIVE" : "TEST"};'
 
 # ------------- Settings (change from HA while the trap is awake) -------------
 number:
@@ -431,18 +422,12 @@ select:
 
 # ------------- Outputs -------------
 output:
-  - platform: esp8266_pwm            # HV drive A -> Q8 -> transformer
+  - platform: gpio                   # HV drive A -> Q8 -> transformer
     pin: ${pin_hv_a}
-    id: hv_pwm
-    frequency: 230.6 Hz
-    min_power: 0.0
-    max_power: 1.0
-  - platform: esp8266_pwm            # HV drive B (needed for full HV)
+    id: hv_a
+  - platform: gpio                   # HV drive B (also carries the extra stock pulse)
     pin: ${pin_hv_b}
-    id: hv_pwm2
-    frequency: 230.6 Hz
-    min_power: 0.0
-    max_power: 1.0
+    id: hv_b
   - platform: gpio
     pin: ${pin_batt_enable}
     id: gpio0                        # HIGH normally; pulsed LOW to enable battery divider
@@ -527,19 +512,9 @@ button:
   - platform: template
     name: "HV test 3s (CAUTION)"
     on_press:
-      - output.set_level:
-          id: hv_pwm
-          level: ${hv_duty}
-      - output.set_level:
-          id: hv_pwm2
-          level: ${hv_duty}
-      - delay: 3s
-      - output.set_level:
-          id: hv_pwm
-          level: 0.0
-      - output.set_level:
-          id: hv_pwm2
-          level: 0.0
+      - lambda: |-
+          hv_shot(${pin_hv_a}, ${pin_hv_b}, 3,
+                  stock_battery_percent(id(last_batt_raw), ${shot_batt_offset}), ${hv_enabled});
   # (no "Mark cleaned" HA button - re-arm physically: empty the trap, then press the
   #  trap's Wi-Fi button or power-cycle it with the plates clear. See the SERVICE block.)
 
