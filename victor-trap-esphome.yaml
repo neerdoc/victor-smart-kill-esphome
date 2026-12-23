@@ -28,6 +28,7 @@ substitutions:
   report_cycles: "12"         # bring up WiFi + report every N chunks (12 x 2h = ~24h)
   retry_sleep: "10min"        # sleep if the API never connected on a report wake
   api_timeout: "60s"          # max wait for HA before giving up and retrying
+  batt_factor_default: "6.44" # starting ADC-to-volts factor; adjust per trap from HA
   hv_settle: "100ms"          # brief settle after the boot inrush (was 300ms - the brownout that
                               #   forced 300 was a dead-short bench artifact; a real mouse is a
                               #   resistive load. Shorter settle = less time for the mouse to bolt.)
@@ -119,6 +120,7 @@ esphome:
       - component.update: mode_s
       - component.update: kill_total           # publish every report, not only after a kill
       - component.update: escape_total
+      - component.update: batt_factor_number
       - lambda: |-
           if (id(last_batt_raw) > 0) {             // last stored reading; fresh one follows
             id(batt_v).publish_state(id(last_batt_raw));
@@ -269,6 +271,10 @@ globals:
     type: float
     restore_value: true          # unfiltered ADC value of the last battery sample
     initial_value: '0'
+  - id: batt_factor
+    type: float
+    restore_value: true
+    initial_value: '${batt_factor_default}'
 
 logger:
   baud_rate: 0                   # UART off - GPIO1/3 are used by the trap hardware
@@ -335,7 +341,7 @@ sensor:
     name: "Battery voltage"
     update_interval: never            # sampled once per wake during the GPIO0-low pulse
     filters:
-      - multiply: 6.44                # one-point cal (5.48 read vs 5.54 actual)
+      - lambda: 'return x * id(batt_factor);'    # set from HA, see the number below
     unit_of_measurement: "V"
     accuracy_decimals: 2
   - platform: template
@@ -375,6 +381,28 @@ text_sensor:
     entity_category: diagnostic
     update_interval: never
     lambda: 'return {${hv_duty} > 0 ? "LIVE" : "TEST"};'
+
+# ------------- Settings (change from HA while the trap is awake) -------------
+number:
+  - platform: template
+    id: batt_factor_number
+    name: "Battery calibration factor"
+    entity_category: config
+    mode: box
+    min_value: 1
+    max_value: 15
+    step: 0.01
+    update_interval: never
+    lambda: 'return id(batt_factor);'
+    set_action:
+      - lambda: |-
+          id(batt_factor) = x;
+          global_preferences->sync();
+          id(batt_factor_number).publish_state(x);
+          if (id(last_batt_raw) > 0) {             // show the effect at once
+            id(batt_v).publish_state(id(last_batt_raw));
+            id(batt_pct).update();
+          }
 
 # ------------- Outputs -------------
 output:

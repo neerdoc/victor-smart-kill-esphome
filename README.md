@@ -260,8 +260,9 @@ In `substitutions:` at the top of `victor-trap-esphome.yaml`:
 | `hv_settle` | `100ms` | Rail-settle delay after boot before the HV fire |
 | `catch_window_ms` | `5000` | How long (ms) to watch the plates after a wake and fire the instant they bridge |
 
-Battery scaling lives on the `Battery voltage` sensor (`multiply: 6.44`) and the
-`Battery %` thresholds (`VFULL` / `VEMPTY`) — recalibrate for your pack.
+**Battery calibration** differs between boards, so set **Battery calibration factor**
+for each trap in Home Assistant (default 6.44, `batt_factor_default`). Measure the pack
+with a multimeter, then: new factor = current factor × measured volts ÷ *Battery voltage*.
 
 ## Home Assistant entities
 
