@@ -144,6 +144,34 @@ Use a **3.3 V** USB-serial adapter (never 5 V):
 > stray wire) will trigger the 10 s pulse. Keep it **unpowered** while assembling or
 > handling, and only power it once it's placed.
 
+### Build and flash scripts
+
+For flaky serial links, these scripts flash in small verified chunks. They need
+`esphome` and `esptool` installed (for example with Homebrew).
+
+```bash
+./build.sh --mouse      # build the trap firmware
+./program.sh --test     # build and flash the LED test
+./program.sh --mouse    # build and flash the trap firmware
+```
+
+`--rat` is reserved; there is no rat trap firmware yet. `program.sh` takes the serial
+port as an optional second argument.
+
+The other tools run through `tools/run.sh`, for example to dump a stock firmware.
+Keep the dump outside the repo, since it can contain credentials:
+
+```bash
+tools/run.sh chunked_reader.py /dev/cu.usbserial-210 ../stock.bin
+tools/run.sh esp_sync_test.py /dev/cu.usbserial-210
+```
+
+**Settings.** The scripts use the Python that `esptool` itself runs on, so no setup is
+normally needed. To override it, or to fix the port or baud rate, copy `.env.example`
+to `.env` and edit `PYTHON`, `PORT` or `BAUD`.
+
+---
+
 ## Servicing (after a catch)
 
 A confirmed kill (plates still bridged after the shock) sets **Needs cleaning** and

@@ -6,3 +6,5 @@ secrets.yaml
 *.bin
 *.bin.parts/
 *.bin.tmp
+# local settings for the shell scripts
+.env
