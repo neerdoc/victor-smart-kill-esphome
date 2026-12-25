@@ -9,8 +9,9 @@
   python3 trap.py flash   IMAGE.bin      write an image, e.g. a stock backup
   python3 trap.py sync-test              check the serial link
 
-TRAP is --mouse or --rat. MODE is --test (wiring test) or --dry-run (high
-voltage off); without it you get the live firmware. Serial commands take
+TRAP is --mouse or --rat. MODE is --test (wiring test), --dry-run (high
+voltage off) or --freezer (dry run that reports every 15 minutes); without it
+you get the live firmware. Serial commands take
 --port, otherwise PORT from .env, otherwise the only USB serial adapter found.
 On Windows type "py" instead of "python3".
 """
@@ -66,11 +67,13 @@ def target(trap, mode):
         name = trap + "-test"
         config = ROOT / "tests" / (name + ".yaml")
         data = ROOT / "tests" / ".esphome"
-    elif mode == "dry-run":
-        # own data dir, so a dry-run image never replaces the live one
-        data = ROOT / ".esphome-dryrun"
+    elif mode in ("dry-run", "freezer"):
+        # own data dir, so these images never replace the live one
+        data = ROOT / (".esphome-" + mode.replace("-", ""))
         env["ESPHOME_DATA_DIR"] = str(data)
         extra = ["-s", "hv_enabled", "0"]
+        if mode == "freezer":
+            extra += ["-s", "chunk_sleep", "15min", "-s", "report_cycles", "1"]
     image = data / "build" / name / ".pioenvs" / name / "firmware.factory.bin"
     return config, image, extra, env
 
@@ -114,6 +117,7 @@ def main():
             mode = p.add_mutually_exclusive_group()
             mode.add_argument("--test", dest="mode", action="store_const", const="test")
             mode.add_argument("--dry-run", dest="mode", action="store_const", const="dry-run")
+            mode.add_argument("--freezer", dest="mode", action="store_const", const="freezer")
         if command == "program":
             p.add_argument("--port")
     for command, file_help in (("backup", "output file, outside the repo"),
@@ -139,7 +143,7 @@ def main():
     elif args.command == "program":
         port = find_port(args.port)
         image = esphome("compile", args.trap, args.mode)     # never flash a stale build
-        if args.mode == "dry-run":
+        if args.mode in ("dry-run", "freezer"):
             print("*** DRY RUN: high voltage is OFF. This trap will not kill. ***")
         tool("chunked_flash.py", port, image, baud)
     elif args.command == "flash":

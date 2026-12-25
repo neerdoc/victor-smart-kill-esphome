@@ -10,3 +10,4 @@ secrets.yaml
 .venv/
 .env
 .esphome-dryrun/
+.esphome-freezer/

@@ -156,6 +156,7 @@ python3 trap.py build --mouse             # build the trap firmware
 python3 trap.py program --mouse --test    # build and flash the wiring test
 python3 trap.py program --mouse           # build and flash the trap firmware
 python3 trap.py program --mouse --dry-run # same firmware with the high voltage off
+python3 trap.py program --mouse --freezer # dry run, reports every 15 minutes
 python3 trap.py logs --mouse              # log over Wi-Fi (--device IP if not found)
 ```
 

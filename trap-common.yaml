@@ -94,6 +94,7 @@ esphome:
 
       # --- full path: report wake (count reached), catch, or power-on ---
       - lambda: 'id(wake_count) = 0;'             # reset the heartbeat cycle
+      - lambda: 'id(report_count) += 1; id(save_now).execute();'
       # brownout detector: if hv_live survived the reset, last boot died MID-HV-FIRE
       - lambda: |-
           id(hv_brownout) = id(hv_live);
@@ -121,6 +122,7 @@ esphome:
       #     during the fire. These take no noticeable time. ---
       - component.update: wake_reason_s
       - component.update: mode_s
+      - component.update: report_count_s
       - component.update: kill_total           # publish every report, not only after a kill
       - component.update: escape_total
       - component.update: shot_total
@@ -257,6 +259,7 @@ script:
           batt_nimh->update();
           shot_total_s->update();
           shot_pause_s->update();
+          report_count->update();
           global_preferences->sync();
 
 globals:
@@ -326,6 +329,7 @@ globals:
   # Add new stored globals below, at the very end: moving one resets it.
   - { id: shot_total_s, type: float, restore_value: true, initial_value: '0' }   # last shot
   - { id: shot_pause_s, type: float, restore_value: true, initial_value: '0' }
+  - { id: report_count, type: int, restore_value: true, initial_value: '0' }
 
 logger:
   baud_rate: 0                   # UART off - GPIO1/3 are used by the trap hardware
@@ -439,6 +443,14 @@ sensor:
     accuracy_decimals: 1
     update_interval: never
     lambda: 'return id(shot_pause_s);'
+
+  - platform: template
+    name: "Report count"             # goes up at every full wake: a gap means missed reports
+    id: report_count_s
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: never
+    lambda: 'return id(report_count);'
 
 text_sensor:
   - platform: template
