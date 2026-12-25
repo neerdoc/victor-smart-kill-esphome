@@ -31,7 +31,8 @@ select_target() {
     *)       die "$usage" ;;
   esac
   ESPHOME_ARGS=()
-  CONFIG=$trap-trap.yaml
+  CONFIG=victor-trap-esphome.yaml
+  [ $trap = rat ] && CONFIG=rat-trap.yaml
   BUILD=.esphome/build/$node
   case "${2:-}" in
     "") ;;

@@ -4,4 +4,4 @@ substitutions:
   trap_name: "Local-Kill Rat"
 packages:
   board: !include boards/rat-wert2-rev6.yaml
-  trap: !include victor-trap-esphome.yaml
+  trap: !include trap-common.yaml

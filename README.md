@@ -126,7 +126,7 @@ Use a **3.3 V** USB-serial adapter (never 5 V):
    ```
 2. First flash over USB-serial (the board speaks UART download; GPIO0 low at reset):
    ```bash
-   esphome run mouse-trap.yaml      # or rat-trap.yaml
+   esphome run victor-trap-esphome.yaml   # rat trap: rat-trap.yaml
    ```
 3. Add it in Home Assistant → **Settings → Devices & Services → ESPHome**. It appears
    as `local-kill-<mac>`; enter the `api_key` when prompted.
@@ -208,8 +208,8 @@ trap until you have found the right pin.
 **High voltage:** the wiring test cannot find these pins. Do not guess them; confirm
 them on the board before flashing a trap with a different layout.
 
-`--mouse` builds `mouse-trap.yaml` and `--rat` builds `rat-trap.yaml`; both use the
-shared `victor-trap-esphome.yaml` plus a board file. The rat high voltage is untested. `program.sh` takes the serial
+`--mouse` builds `victor-trap-esphome.yaml` and `--rat` builds `rat-trap.yaml`; both use the
+shared `trap-common.yaml` plus a board file. The rat high voltage is untested. `program.sh` takes the serial
 port as an optional second argument.
 
 The other tools run through `tools/run.sh`, for example to dump a stock firmware.
@@ -248,7 +248,7 @@ survives deep sleep and battery changes.)
 
 ## Configuration knobs
 
-In `substitutions:` at the top of `victor-trap-esphome.yaml`:
+In `substitutions:` at the top of `trap-common.yaml`:
 
 | Key | Default | Meaning |
 |-----|---------|---------|

@@ -1,7 +1,0 @@
-# Mouse trap firmware: the shared configuration plus this trap's board.
-substitutions:
-  node_name: local-kill
-  trap_name: "Local-Kill"
-packages:
-  board: !include boards/mouse-wemt2-rev4.yaml
-  trap: !include victor-trap-esphome.yaml
