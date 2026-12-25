@@ -43,7 +43,7 @@ if os.path.exists(args.output):
 
 
 def esptool(*cmd, attempts="1"):
-    return ["esptool", "--chip", args.chip, "--port", args.port,
+    return [sys.executable, "-m", "esptool", "--chip", args.chip, "--port", args.port,
             "--before", "no-reset", "--after", "no-reset",
             "--connect-attempts", attempts, "--baud", args.baud, *cmd]
 

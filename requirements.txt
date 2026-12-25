@@ -1,0 +1,2 @@
+# ESPHome brings the matching esptool and pyserial with it.
+esphome==2026.12.2

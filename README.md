@@ -126,7 +126,8 @@ Use a **3.3 V** USB-serial adapter (never 5 V):
    ```
 2. First flash over USB-serial (the board speaks UART download; GPIO0 low at reset):
    ```bash
-   esphome run victor-trap-esphome.yaml   # rat trap: rat-trap.yaml
+   python3 trap.py setup              # once
+   python3 trap.py program --mouse    # or --rat
    ```
 3. Add it in Home Assistant → **Settings → Devices & Services → ESPHome**. It appears
    as `local-kill-<mac>`; enter the `api_key` when prompted.
@@ -146,14 +147,16 @@ Use a **3.3 V** USB-serial adapter (never 5 V):
 
 ### Build and flash scripts
 
-For flaky serial links, these scripts flash in small verified chunks. They need
-`esphome` and `esptool` installed (for example with Homebrew).
+`trap.py` builds, and flashes in small verified chunks, which copes with flaky serial
+links:
 
 ```bash
-./build.sh --mouse      # build the trap firmware
-./program.sh --mouse --test      # build and flash the wiring test
-./program.sh --mouse    # build and flash the trap firmware
-./program.sh --mouse --dry-run   # same firmware with the high voltage off
+python3 trap.py setup                     # once: creates .venv and installs ESPHome
+python3 trap.py build --mouse             # build the trap firmware
+python3 trap.py program --mouse --test    # build and flash the wiring test
+python3 trap.py program --mouse           # build and flash the trap firmware
+python3 trap.py program --mouse --dry-run # same firmware with the high voltage off
+python3 trap.py logs --mouse              # log over Wi-Fi (--device IP if not found)
 ```
 
 **Dry run** is for testing catch detection, the lockout and reporting by shorting the
@@ -199,7 +202,8 @@ it lit in. For example, if you see blue, red, green, swap `pin_led_green` and
 first. If holding it lights green (GPIO3) or blue and green (GPIO1), set
 `pin_button_wifi` to that pin. If nothing changes, it is on a pin the test does not watch.
 
-After a change, run `./program.sh --mouse --test` again, then flash the firmware. If
+After a change, run `python3 trap.py program --mouse --test` again, then flash the
+firmware. If
 your traps differ from each other, set the file for the trap you are about to flash.
 
 **Plates:** if bridging them does not give solid red, do not use the firmware on that
@@ -209,20 +213,28 @@ trap until you have found the right pin.
 them on the board before flashing a trap with a different layout.
 
 `--mouse` builds `victor-trap-esphome.yaml` and `--rat` builds `rat-trap.yaml`; both use the
-shared `trap-common.yaml` plus a board file. The rat high voltage is untested. `program.sh` takes the serial
-port as an optional second argument.
+shared `trap-common.yaml` plus a board file.
 
-The other tools run through `tools/run.sh`, for example to dump a stock firmware.
-Keep the dump outside the repo, since it can contain credentials:
+To back up a stock firmware, restore it, or check the serial link (keep dumps outside
+the repo, since they can contain credentials):
 
 ```bash
-tools/run.sh chunked_reader.py /dev/cu.usbserial-XXXX ../stock.bin
-tools/run.sh esp_sync_test.py /dev/cu.usbserial-XXXX
+python3 trap.py backup ../stock.bin
+python3 trap.py flash ../stock.bin
+python3 trap.py sync-test
 ```
 
-**Settings.** The scripts use the Python that `esptool` itself runs on, so no setup is
-normally needed. To override it, or to fix the port or baud rate, copy `.env.example`
-to `.env` and edit `PYTHON`, `PORT` or `BAUD`.
+**Python.** You need Python 3.12 to 3.15. `setup` installs everything into `.venv` in
+this folder, and `trap.py` uses it by itself, so there is nothing to activate.
+
+| System | Notes |
+|--------|-------|
+| macOS | `python3` from python.org or Homebrew. Tested. |
+| Linux | Debian/Ubuntu may need `sudo apt install python3-venv`. Serial access needs the `dialout` group (`sudo usermod -aG dialout $USER`, then log in again). |
+| Windows | Type `py` instead of `python3`. Install your adapter's driver; the port is `COM3` or similar. Not tested. |
+
+**Settings.** The serial port is found when there is one USB adapter. Otherwise give
+`--port`, or copy `.env.example` to `.env` and set `PORT` (and `BAUD` if needed).
 
 ---
 

@@ -6,6 +6,7 @@ secrets.yaml
 *.bin
 *.bin.parts/
 *.bin.tmp
-# local settings for the shell scripts
+# local settings and Python environment for trap.py
+.venv/
 .env
 .esphome-dryrun/

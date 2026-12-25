@@ -31,7 +31,7 @@ SOFT_RETRIES = 3         # corrupted-packet retries before re-checking the link
 
 
 def esptool(*args, attempts="1"):
-    return ["esptool", "--chip", "esp8266", "--port", port,
+    return [sys.executable, "-m", "esptool", "--chip", "esp8266", "--port", port,
             "--before", "no-reset", "--after", "no-reset",
             "--connect-attempts", attempts, "--baud", baud, *args]
 
