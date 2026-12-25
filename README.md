@@ -230,7 +230,7 @@ this folder, and `trap.py` uses it by itself, so there is nothing to activate.
 | System | Notes |
 |--------|-------|
 | macOS | `python3` from python.org or Homebrew. Tested. |
-| Linux | Debian/Ubuntu may need `sudo apt install python3-venv`. Serial access needs the `dialout` group (`sudo usermod -aG dialout $USER`, then log in again). |
+| Linux | Building tested (Python 3.12), flashing not. Debian/Ubuntu may need `sudo apt install python3-venv`. Serial access needs the `dialout` group (`sudo usermod -aG dialout $USER`, then log in again). |
 | Windows | Type `py` instead of `python3`. Install your adapter's driver; the port is `COM3` or similar. Not tested. |
 
 **Settings.** The serial port is found when there is one USB adapter. Otherwise give
