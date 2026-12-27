@@ -8,7 +8,7 @@ substitutions:
   pin_batt_enable: "0"    # low to sample the battery
   gpio0_high_awake: "false" # stock holds GPIO0 low while awake (test and HV shot)
   shot_seconds: "120"       # length of the HV shot, as stock for a rat; whole tens
-  max_brownouts: "15"       # resets during a shot in a row before it stops firing
+  shot_attempts: "20"       # 10 s bursts to try at most, if resets cut some off
   shot_v_low: "4.7"         # battery volts for the longest HV pulse (stock's 0 %)
   shot_v_high: "6.25"       # battery volts for the shortest HV pulse (stock's 100 %)
   pin_led_blue: "5"

@@ -82,7 +82,7 @@ esphome:
       # skips this and falls through to fire, even if the reset reason mislabels it.
       - if:
           condition:
-            lambda: 'return ESP.getResetReason() == "Deep-Sleep Wake" && !id(button_wake) && (!id(plates_now) || id(needs_cleaning)) && (id(wake_count) + 1) < ${report_cycles};'
+            lambda: 'return ESP.getResetReason() == "Deep-Sleep Wake" && !id(button_wake) && !id(hv_live) && (!id(plates_now) || id(needs_cleaning)) && (id(wake_count) + 1) < ${report_cycles};'
           then:
             - lambda: 'id(wake_count) += 1;'
             - logger.log: "intermediate heartbeat wake - back to sleep"
@@ -95,15 +95,16 @@ esphome:
       # --- full path: report wake (count reached), catch, or power-on ---
       - lambda: 'id(wake_count) = 0;'             # reset the heartbeat cycle
       - lambda: 'id(report_count) += 1; id(save_now).execute();'
-      # brownout detector: if hv_live survived the reset, last boot died MID-HV-FIRE
+      # brownout detector: hv_live is true from the first burst of a shot until it ends,
+      # so finding it set means the board reset in the middle of a shot
       - lambda: |-
           id(hv_brownout) = id(hv_live);
-          id(hv_live) = false;
-          if (id(hv_brownout)) {
-            ESP_LOGW("hv", "BROWNOUT: board reset during the last HV fire");
-            id(brownout_count) += 1;
-            // the supply keeps failing: stop firing until serviced, as after a kill
-            if (id(brownout_count) >= ${max_brownouts}) id(needs_cleaning) = true;
+          if (id(hv_brownout)) ESP_LOGW("hv", "BROWNOUT: board reset during a shot");
+          // plates still bridged: the catch path carries on where the shot stopped.
+          // Plates clear: drop the rest of the shot.
+          if (id(hv_live) && !id(plates_now)) {
+            id(hv_live) = false;
+            id(escape_count) += 1;
           }
       - lambda: 'id(save_now).execute();'
       - deep_sleep.prevent: trap_sleep            # don't sleep until we decide
@@ -128,7 +129,8 @@ esphome:
       - component.update: wake_reason_s
       - component.update: mode_s
       - component.update: report_count_s
-      - component.update: brownout_count_s
+      - component.update: bursts_full_s
+      - component.update: bursts_cut_s
       - component.update: kill_total           # publish every report, not only after a kill
       - component.update: escape_total
       - component.update: shot_total
@@ -150,24 +152,36 @@ esphome:
             - logger.log: "CATCH - firing HV (always live), dark"
             # Fire in the DARK - NO LED before or during the fire. A mouse bolts at the first
             # light/motion and breaks contact; the red LED only flashes AFTER, to confirm a body.
-            # mark HV live in flash; if the board resets mid-fire this flag survives = brownout proof
-            - lambda: 'id(hv_live) = true; id(save_now).execute();'
-            # The stock waveform, compensated for the last stored battery reading. Each burst
-            # blocks for 10 s; the rest of the firmware runs in the pauses between them.
+            # The stock waveform, compensated for the last stored battery reading, in 10 s
+            # bursts. Each burst blocks; the rest of the firmware runs in the pauses between
+            # them. Progress is stored, so after a reset the shot carries on: it ends after
+            # ${shot_seconds}/10 full bursts, or after ${shot_attempts} attempts if some were cut off.
+            - lambda: |-
+                if (!id(hv_live)) {             // a new shot, not one cut short by a reset
+                  id(bursts_full) = 0;
+                  id(bursts_tried) = 0;
+                }
+                id(hv_live) = true;             // survives a reset = the shot was interrupted
+                id(save_now).execute();
             - lambda: 'id(gpio0).set_state(${gpio0_high_awake});'   # rat: low, as stock
             - lambda: 'id(shot_active) = true; id(shot_start_ms) = millis(); id(shot_fire_ms) = 0;'
-            - repeat:
-                count: !lambda 'return ${shot_seconds} / 10;'
+            - while:
+                condition:
+                  lambda: 'return id(bursts_full) < ${shot_seconds} / 10 && id(bursts_tried) < ${shot_attempts};'
                 then:
                   - lambda: |-
+                      id(bursts_tried) += 1;            // counted before firing: a reset keeps it
+                      id(save_now).execute();
                       const uint32_t start = millis();
                       hv_shot(${pin_hv_a}, ${pin_hv_b}, 10,
                               shot_on_us(id(last_batt_raw) * id(batt_factor), ${shot_v_low}, ${shot_v_high}),
-                              iteration == 0, ${hv_enabled});
+                              id(shot_fire_ms) == 0, ${hv_enabled});    // soft start after a boot
                       id(shot_fire_ms) += millis() - start;
+                      id(bursts_full) += 1;
+                      id(save_now).execute();
                   - if:
                       condition:
-                        lambda: 'return iteration + 1 < ${shot_seconds} / 10;'
+                        lambda: 'return id(bursts_full) < ${shot_seconds} / 10 && id(bursts_tried) < ${shot_attempts};'
                       then:
                         - delay: ${shot_gap}
             - lambda: |-
@@ -178,8 +192,9 @@ esphome:
             - component.update: shot_pause
             - output.turn_on: gpio0
             - lambda: 'id(shot_done_ms) = millis();'
-            - lambda: 'id(hv_live) = false; id(brownout_count) = 0; id(save_now).execute();'   # fire completed cleanly
-            - component.update: brownout_count_s
+            - lambda: 'id(hv_live) = false; id(save_now).execute();'   # the shot is over
+            - component.update: bursts_full_s
+            - component.update: bursts_cut_s
             # confirm AFTER the shock (like the stock): a body still across the plates = real kill.
             # Only now do we count it and flag cleaning - a glancing contact that left isn't counted.
             - delay: 200ms                        # let the sense settle after HV
@@ -211,17 +226,14 @@ esphome:
       # --- SERVICE / RE-ARM: a human wake (power-on OR the trap's Wi-Fi button) with the
       #     plates CLEAR means the trap was emptied -> clear the needs-cleaning lockout.
       #     (A timer wake with clear plates does NOT clear it, so re-arm stays manual;
-      #      plates still bridged = body present -> never clears.
-      #      A boot caused by a brownout is not a human wake, whatever its reset reason.) ---
+      #      plates still bridged = body present -> never clears.) ---
       - if:
           condition:
             lambda: |-
               String r = ESP.getResetReason();
-              return (r == "Power On" || r == "External System" || id(button_wake)) && !id(plates_now)
-                     && !id(hv_brownout);
+              return (r == "Power On" || r == "External System" || id(button_wake)) && !id(plates_now);
           then:
-            - lambda: 'id(needs_cleaning) = false; id(brownout_count) = 0; id(save_now).execute();'
-            - component.update: brownout_count_s
+            - lambda: 'id(needs_cleaning) = false; id(save_now).execute();'
             - logger.log: "serviced (power-on/button, plates clear) - needs_cleaning cleared & re-armed"
 
       # --- battery: ONE sample per wake (GPIO0 low -> settle -> read -> GPIO0 high) ---
@@ -270,7 +282,8 @@ script:
           shot_total_s->update();
           shot_pause_s->update();
           report_count->update();
-          brownout_count->update();
+          bursts_full->update();
+          bursts_tried->update();
           global_preferences->sync();
 
 globals:
@@ -304,7 +317,7 @@ globals:
     initial_value: '""'
   - id: hv_live
     type: bool
-    restore_value: true          # flashed true during an HV fire; survives a reset = brownout proof
+    restore_value: true          # true while a shot is unfinished; survives a reset
     initial_value: 'false'
   - id: hv_brownout
     type: bool
@@ -341,7 +354,8 @@ globals:
   - { id: shot_total_s, type: float, restore_value: true, initial_value: '0' }   # last shot
   - { id: shot_pause_s, type: float, restore_value: true, initial_value: '0' }
   - { id: report_count, type: int, restore_value: true, initial_value: '0' }
-  - { id: brownout_count, type: int, restore_value: true, initial_value: '0' }
+  - { id: bursts_full, type: int, restore_value: true, initial_value: '0' }    # this/last shot
+  - { id: bursts_tried, type: int, restore_value: true, initial_value: '0' }
 
 logger:
   baud_rate: 0                   # UART off - GPIO1/3 are used by the trap hardware
@@ -399,7 +413,10 @@ binary_sensor:
     name: "HV brownout last cycle"  # ON = board reset mid-HV-fire (supply couldn't hold the pulse)
     device_class: problem
     entity_category: diagnostic
-    lambda: 'return id(hv_brownout) || id(brownout_count) >= ${max_brownouts};'   # stays on once given up
+    # also stays on after a shot that gave up, until the trap is serviced
+    lambda: |-
+      return id(hv_brownout) || (id(needs_cleaning) && id(bursts_full) < ${shot_seconds} / 10
+                                 && id(bursts_tried) >= ${shot_attempts});
   - platform: status
     name: "Status"                 # connectivity: online while connected to HA
 
@@ -465,12 +482,20 @@ sensor:
     lambda: 'return id(report_count);'
 
   - platform: template
-    name: "HV brownouts in a row"    # 0 again after a completed shot or servicing
-    id: brownout_count_s
+    name: "Shot bursts completed"    # full 10 s bursts of the last shot
+    id: bursts_full_s
     entity_category: diagnostic
     accuracy_decimals: 0
     update_interval: never
-    lambda: 'return id(brownout_count);'
+    lambda: 'return id(bursts_full);'
+
+  - platform: template
+    name: "Shot bursts cut off"      # bursts of the last shot ended by a reset
+    id: bursts_cut_s
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: never
+    lambda: 'return id(bursts_tried) - id(bursts_full);'
 
 text_sensor:
   - platform: template
