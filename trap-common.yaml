@@ -99,7 +99,12 @@ esphome:
       - lambda: |-
           id(hv_brownout) = id(hv_live);
           id(hv_live) = false;
-          if (id(hv_brownout)) ESP_LOGW("hv", "BROWNOUT: board reset during the last HV fire");
+          if (id(hv_brownout)) {
+            ESP_LOGW("hv", "BROWNOUT: board reset during the last HV fire");
+            id(brownout_count) += 1;
+            // the supply keeps failing: stop firing until serviced, as after a kill
+            if (id(brownout_count) >= ${max_brownouts}) id(needs_cleaning) = true;
+          }
       - lambda: 'id(save_now).execute();'
       - deep_sleep.prevent: trap_sleep            # don't sleep until we decide
       - output.turn_on: gpio0                     # GPIO0 HIGH (clean boot, divider off)
@@ -123,6 +128,7 @@ esphome:
       - component.update: wake_reason_s
       - component.update: mode_s
       - component.update: report_count_s
+      - component.update: brownout_count_s
       - component.update: kill_total           # publish every report, not only after a kill
       - component.update: escape_total
       - component.update: shot_total
@@ -172,7 +178,8 @@ esphome:
             - component.update: shot_pause
             - output.turn_on: gpio0
             - lambda: 'id(shot_done_ms) = millis();'
-            - lambda: 'id(hv_live) = false; id(save_now).execute();'   # fire completed cleanly
+            - lambda: 'id(hv_live) = false; id(brownout_count) = 0; id(save_now).execute();'   # fire completed cleanly
+            - component.update: brownout_count_s
             # confirm AFTER the shock (like the stock): a body still across the plates = real kill.
             # Only now do we count it and flag cleaning - a glancing contact that left isn't counted.
             - delay: 200ms                        # let the sense settle after HV
@@ -204,14 +211,17 @@ esphome:
       # --- SERVICE / RE-ARM: a human wake (power-on OR the trap's Wi-Fi button) with the
       #     plates CLEAR means the trap was emptied -> clear the needs-cleaning lockout.
       #     (A timer wake with clear plates does NOT clear it, so re-arm stays manual;
-      #      plates still bridged = body present -> never clears.) ---
+      #      plates still bridged = body present -> never clears.
+      #      A boot caused by a brownout is not a human wake, whatever its reset reason.) ---
       - if:
           condition:
             lambda: |-
               String r = ESP.getResetReason();
-              return (r == "Power On" || r == "External System" || id(button_wake)) && !id(plates_now);
+              return (r == "Power On" || r == "External System" || id(button_wake)) && !id(plates_now)
+                     && !id(hv_brownout);
           then:
-            - lambda: 'id(needs_cleaning) = false; id(save_now).execute();'
+            - lambda: 'id(needs_cleaning) = false; id(brownout_count) = 0; id(save_now).execute();'
+            - component.update: brownout_count_s
             - logger.log: "serviced (power-on/button, plates clear) - needs_cleaning cleared & re-armed"
 
       # --- battery: ONE sample per wake (GPIO0 low -> settle -> read -> GPIO0 high) ---
@@ -260,6 +270,7 @@ script:
           shot_total_s->update();
           shot_pause_s->update();
           report_count->update();
+          brownout_count->update();
           global_preferences->sync();
 
 globals:
@@ -330,6 +341,7 @@ globals:
   - { id: shot_total_s, type: float, restore_value: true, initial_value: '0' }   # last shot
   - { id: shot_pause_s, type: float, restore_value: true, initial_value: '0' }
   - { id: report_count, type: int, restore_value: true, initial_value: '0' }
+  - { id: brownout_count, type: int, restore_value: true, initial_value: '0' }
 
 logger:
   baud_rate: 0                   # UART off - GPIO1/3 are used by the trap hardware
@@ -387,7 +399,7 @@ binary_sensor:
     name: "HV brownout last cycle"  # ON = board reset mid-HV-fire (supply couldn't hold the pulse)
     device_class: problem
     entity_category: diagnostic
-    lambda: 'return id(hv_brownout);'
+    lambda: 'return id(hv_brownout) || id(brownout_count) >= ${max_brownouts};'   # stays on once given up
   - platform: status
     name: "Status"                 # connectivity: online while connected to HA
 
@@ -451,6 +463,14 @@ sensor:
     accuracy_decimals: 0
     update_interval: never
     lambda: 'return id(report_count);'
+
+  - platform: template
+    name: "HV brownouts in a row"    # 0 again after a completed shot or servicing
+    id: brownout_count_s
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: never
+    lambda: 'return id(brownout_count);'
 
 text_sensor:
   - platform: template

@@ -259,6 +259,11 @@ still bridged (body not removed) it won't clear — so you can't accidentally re
 a corpse. Until you service it, the trap stays disarmed. (The flag lives in flash, so it
 survives deep sleep and battery changes.)
 
+The trap also latches off if the board resets during the shot too many times in a row
+(a supply that cannot hold the high voltage): 3 times for a mouse trap, 15 for a rat
+trap (`max_brownouts` in the board file). **Needs cleaning** and **HV brownout** then
+both show Problem. Change or charge the batteries and re-arm in the same way.
+
 ## Configuration knobs
 
 In `substitutions:` at the top of `trap-common.yaml`:
@@ -299,6 +304,7 @@ can connect during a long shot. *Shot duration* and *Shot pause time* show the c
 
 - **Battery voltage**, **Battery %**, **Kill total**
 - **Escape total** (shots where the plates were clear afterwards)
+- **HV brownouts in a row** (diagnostic — resets during a shot; 0 after a completed shot)
 - **Plates bridged** (binary), **Needs cleaning** (binary, Problem), **Status** (binary, connectivity)
 - **Status LED** (green light — breathes while connecting, solid once linked to HA)
 - **Wake reason** (diagnostic text — Scheduled / Catch / Button / Power on)
