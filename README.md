@@ -262,15 +262,15 @@ survives deep sleep and battery changes.)
 ### Cold weather
 
 A test in a freezer showed the board resetting mid-shot, probably because cold batteries
-could not hold the load. As an attempt to fix this, a shot now carries on after a reset
-while the plates are still bridged. It ends after 2 full 10 s bursts (rat: 12), or after
-5 attempts in all (rat: 20, `shot_attempts` in the board file) if some were cut off.
-Either way a body on the plates counts as a kill. If it gave up, **HV brownout** stays at
-Problem: check that the animal is dead, then change or charge the batteries. If the plates
-are clear after a reset, it counts as an escape.
+could not hold the load. As an attempt to fix this, a shot carries on after a reset while
+the plates are still bridged, until the full high-voltage time has been delivered: 20 s for
+a mouse trap, 120 s for a rat trap. It gives up after 60 bursts (rat: 300, `shot_attempts`
+in the board file). Either way a body on the plates counts as a kill. If it gave up,
+**HV brownout** stays at Problem: check that the animal is dead, then change or charge the
+batteries. If the plates are clear after a reset, it counts as an escape.
 
-In a freezer, all 5 attempts were cut off after roughly half a second and the trap gave
-up, so do not rely on it in freezing conditions.
+In an earlier freezer test each burst was cut off after roughly half a second. This version
+has not been tested in the cold yet.
 
 ## Configuration knobs
 
@@ -312,7 +312,7 @@ can connect during a long shot. *Shot duration* and *Shot pause time* show the c
 
 - **Battery voltage**, **Battery %**, **Kill total**
 - **Escape total** (shots where the plates were clear afterwards)
-- **Shot bursts completed**, **Shot bursts cut off** (diagnostic — the last shot's 10 s bursts)
+- **Shot bursts completed**, **Shot bursts cut off** (diagnostic — the last shot's bursts)
 - **Shot HV time**, **Last cut-off burst ran**, **Shot reset reason** (diagnostic — how long the
   high voltage ran, to about 22 ms, and what the chip reported after a reset)
 - **Plates bridged** (binary), **Needs cleaning** (binary, Problem), **Status** (binary, connectivity)

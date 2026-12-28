@@ -28,7 +28,7 @@ inline void shot_log_write(int slot, uint32_t ms) {
   if (shot_log_addr() < 0x7B000 && slot < 1024) ESP.flashWrite(shot_log_addr() + 4 * slot, &ms, 4);
 }
 
-// Milliseconds reached by the logged burst, or -1 if nothing is logged.
+// HV milliseconds reached by the logged burst, or -1 if nothing is logged.
 inline int shot_log_read() {
   int last = -1;
   for (int slot = 0; slot < 1024; slot++) {
@@ -40,15 +40,15 @@ inline int shot_log_read() {
 }
 
 // Blocks for about `seconds`. With enabled = false (dry run) it only waits.
-// record = log the elapsed time as it goes (the log must be erased first).
+// record = log the HV time delivered as it goes (the log must be erased first). It is
+// counted in cycles, 230 = 1000 ms, so a burst of `seconds` ends at seconds * 1000.
 inline void hv_shot(uint8_t pin_a, uint8_t pin_b, int seconds, uint32_t on_us, bool soft_start, bool enabled,
                     bool record = false) {
-  const uint32_t start = millis();
   if (record) shot_log_write(0, 0);
   if (!enabled) {
     for (int i = 0; i < seconds * 10; i++) {
       delay(100);
-      if (record) shot_log_write(i + 1, millis() - start);
+      if (record) shot_log_write(i + 1, (i + 1) * 100);
       esphome::App.feed_wdt();
     }
     return;
@@ -72,7 +72,7 @@ inline void hv_shot(uint8_t pin_a, uint8_t pin_b, int seconds, uint32_t on_us, b
     digitalWrite(pin_b, LOW);
     digitalWrite(pin_a, LOW);
     delayMicroseconds(off_us);
-    if (record && i % 5 == 4) shot_log_write(i / 5 + 1, millis() - start);  // every ~22 ms
+    if (record && i % 5 == 4) shot_log_write(i / 5 + 1, (i + 1) * 1000 / 230);  // every ~22 ms
     esphome::App.feed_wdt();
   }
 }

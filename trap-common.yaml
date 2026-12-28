@@ -164,10 +164,10 @@ esphome:
             - logger.log: "CATCH - firing HV (always live), dark"
             # Fire in the DARK - NO LED before or during the fire. A mouse bolts at the first
             # light/motion and breaks contact; the red LED only flashes AFTER, to confirm a body.
-            # The stock waveform, compensated for the last stored battery reading, in 10 s
-            # bursts. Each burst blocks; the rest of the firmware runs in the pauses between
-            # them. Progress is stored, so after a reset the shot carries on: it ends after
-            # ${shot_seconds}/10 full bursts, or after ${shot_attempts} attempts if some were cut off.
+            # The stock waveform, compensated for the last stored battery reading, in bursts
+            # of up to 10 s. Each burst blocks; the rest of the firmware runs in the pauses
+            # between them. Progress is stored, so after a reset the shot carries on until
+            # ${shot_seconds} s of HV have been delivered, or ${shot_attempts} bursts have been tried.
             - lambda: |-
                 if (!id(hv_live)) {             // a new shot, not one cut short by a reset
                   id(bursts_full) = 0;
@@ -182,24 +182,26 @@ esphome:
             - lambda: 'id(shot_active) = true; id(shot_start_ms) = millis(); id(shot_fire_ms) = 0;'
             - while:
                 condition:
-                  lambda: 'return id(bursts_full) < ${shot_seconds} / 10 && id(bursts_tried) < ${shot_attempts};'
+                  lambda: 'return id(shot_hv_ms) < ${shot_seconds} * 1000 && id(bursts_tried) < ${shot_attempts};'
                 then:
                   - lambda: |-
                       id(bursts_tried) += 1;            // counted before firing: a reset keeps it
                       id(save_now).execute();
+                      // the last burst is only as long as what is left, in whole seconds
+                      const int left = (${shot_seconds} * 1000 - id(shot_hv_ms) + 999) / 1000;
+                      const int secs = left < 10 ? left : 10;
                       const uint32_t start = millis();
-                      hv_shot(${pin_hv_a}, ${pin_hv_b}, 10,
+                      hv_shot(${pin_hv_a}, ${pin_hv_b}, secs,
                               shot_on_us(id(last_batt_raw) * id(batt_factor), ${shot_v_low}, ${shot_v_high}),
                               id(shot_fire_ms) == 0, ${hv_enabled}, true);   // soft start after a boot
-                      const uint32_t took = millis() - start;
-                      id(shot_fire_ms) += took;
-                      id(shot_hv_ms) += took;
+                      id(shot_fire_ms) += millis() - start;
+                      id(shot_hv_ms) += secs * 1000;
                       id(bursts_full) += 1;
                       id(save_now).execute();
                       shot_log_erase();
                   - if:
                       condition:
-                        lambda: 'return id(bursts_full) < ${shot_seconds} / 10 && id(bursts_tried) < ${shot_attempts};'
+                        lambda: 'return id(shot_hv_ms) < ${shot_seconds} * 1000 && id(bursts_tried) < ${shot_attempts};'
                       then:
                         - delay: ${shot_gap}
             - lambda: |-
@@ -439,7 +441,7 @@ binary_sensor:
     entity_category: diagnostic
     # also stays on after a shot that gave up, until the trap is serviced
     lambda: |-
-      return id(hv_brownout) || (id(needs_cleaning) && id(bursts_full) < ${shot_seconds} / 10
+      return id(hv_brownout) || (id(needs_cleaning) && id(shot_hv_ms) < ${shot_seconds} * 1000
                                  && id(bursts_tried) >= ${shot_attempts});
   - platform: status
     name: "Status"                 # connectivity: online while connected to HA
@@ -506,7 +508,7 @@ sensor:
     lambda: 'return id(report_count);'
 
   - platform: template
-    name: "Shot bursts completed"    # full 10 s bursts of the last shot
+    name: "Shot bursts completed"    # uncut bursts of the last shot
     id: bursts_full_s
     entity_category: diagnostic
     accuracy_decimals: 0
