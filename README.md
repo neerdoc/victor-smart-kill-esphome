@@ -269,7 +269,8 @@ Either way a body on the plates counts as a kill. If it gave up, **HV brownout**
 Problem: check that the animal is dead, then change or charge the batteries. If the plates
 are clear after a reset, it counts as an escape.
 
-This resume logic has not itself been tested in the cold yet.
+In a freezer, all 5 attempts were cut off after roughly half a second and the trap gave
+up, so do not rely on it in freezing conditions.
 
 ## Configuration knobs
 
@@ -312,6 +313,8 @@ can connect during a long shot. *Shot duration* and *Shot pause time* show the c
 - **Battery voltage**, **Battery %**, **Kill total**
 - **Escape total** (shots where the plates were clear afterwards)
 - **Shot bursts completed**, **Shot bursts cut off** (diagnostic — the last shot's 10 s bursts)
+- **Shot HV time**, **Last cut-off burst ran**, **Shot reset reason** (diagnostic — how long the
+  high voltage ran, to about 22 ms, and what the chip reported after a reset)
 - **Plates bridged** (binary), **Needs cleaning** (binary, Problem), **Status** (binary, connectivity)
 - **Status LED** (green light — breathes while connecting, solid once linked to HA)
 - **Wake reason** (diagnostic text — Scheduled / Catch / Button / Power on)

@@ -100,6 +100,16 @@ esphome:
       - lambda: |-
           id(hv_brownout) = id(hv_live);
           if (id(hv_brownout)) ESP_LOGW("hv", "BROWNOUT: board reset during a shot");
+          id(shot_reset_s).publish_state(id(hv_brownout) ? std::string(ESP.getResetReason().c_str())
+                                                         : std::string("no reset in a shot"));
+          // how far the burst that was running got; counted once, then cleared
+          const int ms = id(hv_live) ? shot_log_read() : -1;
+          if (ms >= 0) {
+            id(shot_hv_ms) += ms;
+            id(shot_cut_ms) = ms;
+            id(save_now).execute();
+            shot_log_erase();
+          }
           // plates still bridged: the catch path carries on where the shot stopped.
           // Plates clear: drop the rest of the shot.
           if (id(hv_live) && !id(plates_now)) {
@@ -131,6 +141,8 @@ esphome:
       - component.update: report_count_s
       - component.update: bursts_full_s
       - component.update: bursts_cut_s
+      - component.update: shot_hv_time
+      - component.update: shot_cut_time
       - component.update: kill_total           # publish every report, not only after a kill
       - component.update: escape_total
       - component.update: shot_total
@@ -160,6 +172,9 @@ esphome:
                 if (!id(hv_live)) {             // a new shot, not one cut short by a reset
                   id(bursts_full) = 0;
                   id(bursts_tried) = 0;
+                  id(shot_hv_ms) = 0;
+                  id(shot_cut_ms) = 0;
+                  shot_log_erase();
                 }
                 id(hv_live) = true;             // survives a reset = the shot was interrupted
                 id(save_now).execute();
@@ -175,10 +190,13 @@ esphome:
                       const uint32_t start = millis();
                       hv_shot(${pin_hv_a}, ${pin_hv_b}, 10,
                               shot_on_us(id(last_batt_raw) * id(batt_factor), ${shot_v_low}, ${shot_v_high}),
-                              id(shot_fire_ms) == 0, ${hv_enabled});    // soft start after a boot
-                      id(shot_fire_ms) += millis() - start;
+                              id(shot_fire_ms) == 0, ${hv_enabled}, true);   // soft start after a boot
+                      const uint32_t took = millis() - start;
+                      id(shot_fire_ms) += took;
+                      id(shot_hv_ms) += took;
                       id(bursts_full) += 1;
                       id(save_now).execute();
+                      shot_log_erase();
                   - if:
                       condition:
                         lambda: 'return id(bursts_full) < ${shot_seconds} / 10 && id(bursts_tried) < ${shot_attempts};'
@@ -195,6 +213,8 @@ esphome:
             - lambda: 'id(hv_live) = false; id(save_now).execute();'   # the shot is over
             - component.update: bursts_full_s
             - component.update: bursts_cut_s
+            - component.update: shot_hv_time
+            - component.update: shot_cut_time
             # confirm AFTER the shock (like the stock): a body still across the plates = real kill.
             # Only now do we count it and flag cleaning - a glancing contact that left isn't counted.
             - delay: 200ms                        # let the sense settle after HV
@@ -284,6 +304,8 @@ script:
           report_count->update();
           bursts_full->update();
           bursts_tried->update();
+          shot_hv_ms->update();
+          shot_cut_ms->update();
           global_preferences->sync();
 
 globals:
@@ -356,6 +378,8 @@ globals:
   - { id: report_count, type: int, restore_value: true, initial_value: '0' }
   - { id: bursts_full, type: int, restore_value: true, initial_value: '0' }    # this/last shot
   - { id: bursts_tried, type: int, restore_value: true, initial_value: '0' }
+  - { id: shot_hv_ms, type: int, restore_value: true, initial_value: '0' }     # fired, this/last shot
+  - { id: shot_cut_ms, type: int, restore_value: true, initial_value: '0' }    # last cut-off burst
 
 logger:
   baud_rate: 0                   # UART off - GPIO1/3 are used by the trap hardware
@@ -497,7 +521,31 @@ sensor:
     update_interval: never
     lambda: 'return id(bursts_tried) - id(bursts_full);'
 
+  - platform: template
+    name: "Shot HV time"             # all bursts of the last shot, cut-off ones included
+    id: shot_hv_time
+    entity_category: diagnostic
+    unit_of_measurement: "s"
+    accuracy_decimals: 2
+    update_interval: never
+    lambda: 'return id(shot_hv_ms) / 1000.0f;'
+
+  - platform: template
+    name: "Last cut-off burst ran"   # 0 = no burst of the last shot was cut off
+    id: shot_cut_time
+    entity_category: diagnostic
+    unit_of_measurement: "ms"
+    accuracy_decimals: 0
+    update_interval: never
+    lambda: 'return id(shot_cut_ms);'
+
 text_sensor:
+  - platform: template
+    name: "Shot reset reason"        # what the chip reports after a reset during a shot
+    id: shot_reset_s
+    entity_category: diagnostic
+    update_interval: never
+
   - platform: template
     name: "Wake reason"
     id: wake_reason_s
