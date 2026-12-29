@@ -313,6 +313,8 @@ it; Home Assistant hears of a catch afterwards. *Shot duration* shows how long i
 - **Battery voltage**, **Battery %**, **Kill total**
 - **Escape total** (shots where the plates were clear afterwards)
 - **Shot bursts completed**, **Shot bursts cut off** (diagnostic — the last shot's bursts)
+- **Shot burst lengths** (diagnostic — HV milliseconds of every burst of the last shot, such as
+  `1-3: 44 0 10000`; a long list arrives in several parts, all kept in the sensor's history)
 - **Shot HV time**, **Last cut-off burst ran**, **Shot reset reason** (diagnostic — how long the
   high voltage ran, to about 22 ms, and what the chip reported after a reset)
 - **Plates bridged** (binary), **Needs cleaning** (binary, Problem), **Status** (binary, connectivity)

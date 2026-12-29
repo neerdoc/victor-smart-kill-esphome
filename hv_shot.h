@@ -39,6 +39,33 @@ inline int shot_log_read() {
   return last;
 }
 
+// How long each burst of the last shot ran, one word per burst in the next sector.
+inline uint32_t shot_list_addr() { return shot_log_addr() + 0x1000; }
+
+inline void shot_list_erase() {
+  if (shot_list_addr() < 0x7B000) ESP.flashEraseSector(shot_list_addr() / 0x1000);
+}
+
+inline void shot_list_write(int burst, uint32_t ms) {
+  if (shot_list_addr() < 0x7B000 && burst >= 0 && burst < 1024) ESP.flashWrite(shot_list_addr() + 4 * burst, &ms, 4);
+}
+
+// The next part of the list, such as "1-3: 44 0 10000", short enough for a Home
+// Assistant state (255 characters). Advances `next`; `count` is the number of bursts.
+inline std::string shot_list_part(int &next, int count) {
+  const int first = next;
+  std::string values;
+  while (next < count) {
+    uint32_t ms;
+    if (!ESP.flashRead(shot_list_addr() + 4 * next, &ms, 4) || ms > 11000) ms = 0;  // cut before the first entry
+    const std::string value = " " + std::to_string(ms);
+    if (values.size() + value.size() > 240) break;  // leaves room for the numbers in front
+    values += value;
+    next++;
+  }
+  return std::to_string(first + 1) + "-" + std::to_string(next) + ":" + values;
+}
+
 // Blocks for about `seconds`. With enabled = false (dry run) it only waits.
 // record = log the HV time delivered as it goes (the log must be erased first). It is
 // counted in cycles, 230 = 1000 ms, so a burst of `seconds` ends at seconds * 1000.

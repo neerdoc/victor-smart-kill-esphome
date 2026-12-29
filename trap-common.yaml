@@ -106,6 +106,7 @@ esphome:
           if (ms >= 0) {
             id(shot_hv_ms) += ms;
             id(shot_cut_ms) = ms;
+            shot_list_write(id(bursts_tried) - 1, ms);
             id(save_now).execute();
             shot_log_erase();
           }
@@ -173,6 +174,7 @@ esphome:
                   id(shot_hv_ms) = 0;
                   id(shot_cut_ms) = 0;
                   shot_log_erase();
+                  shot_list_erase();
                 }
                 id(hv_live) = true;             // survives a reset = the shot was interrupted
                 id(save_now).execute();
@@ -195,6 +197,7 @@ esphome:
                       id(shot_fire_ms) += millis() - start;
                       id(shot_hv_ms) += secs * 1000;
                       id(bursts_full) += 1;
+                      shot_list_write(id(bursts_tried) - 1, secs * 1000);
                       id(save_now).execute();
                       shot_log_erase();
             - lambda: |-
@@ -358,6 +361,7 @@ globals:
     restore_value: true          # unfiltered ADC value of the last battery sample
     initial_value: '0'
   - { id: shot_active, type: bool, restore_value: false, initial_value: 'false' }
+  - { id: list_next, type: int, restore_value: false, initial_value: '0' }
   - { id: shot_start_ms, type: uint32_t, restore_value: false, initial_value: '0' }
   - { id: shot_fire_ms, type: uint32_t, restore_value: false, initial_value: '0' }
   - id: batt_factor
@@ -398,7 +402,18 @@ api:
         id: led_status
         brightness: 100%
         effect: "None"
-    - delay: 15s                        # let HA pull battery / kill total, then sleep
+    - delay: 3s                         # HA has to subscribe before the list is sent
+    # the burst list, one part at a time so that each reaches HA
+    - lambda: |-
+        id(list_next) = 0;
+        if (id(bursts_tried) == 0) id(shot_list_s).publish_state("none");
+    - while:
+        condition:
+          lambda: 'return id(list_next) < id(bursts_tried);'
+        then:
+          - lambda: 'id(shot_list_s).publish_state(shot_list_part(id(list_next), id(bursts_tried)));'
+          - delay: 1s
+    - delay: 12s                        # let HA pull battery / kill total, then sleep
     - if:
         condition:
           lambda: 'return !id(stay_awake) && !(id(walkby) && id(needs_cleaning));'
@@ -534,6 +549,12 @@ sensor:
     lambda: 'return id(shot_cut_ms);'
 
 text_sensor:
+  - platform: template
+    name: "Shot burst lengths"       # HV ms per burst of the last shot; history has every part
+    id: shot_list_s
+    entity_category: diagnostic
+    update_interval: never
+
   - platform: template
     name: "Shot reset reason"        # what the chip reports after a reset during a shot
     id: shot_reset_s
