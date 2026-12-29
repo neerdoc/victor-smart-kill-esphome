@@ -32,7 +32,6 @@ substitutions:
   hv_settle: "100ms"          # brief settle after the boot inrush (was 300ms - the brownout that
                               #   forced 300 was a dead-short bench artifact; a real mouse is a
                               #   resistive load. Shorter settle = less time for the mouse to bolt.)
-  shot_gap: "500ms"           # pause between the 10 s bursts of a shot, so Wi-Fi and HA get served
   hv_enabled: "1"             # 0 = dry run: everything works, but no high voltage
   catch_window_ms: "5000"     # after a wake, watch the plates this long (DARK) and fire the instant
                               #   a mouse bridges them - covers a mouse rummaging / flaky contact
@@ -165,8 +164,7 @@ esphome:
             # Fire in the DARK - NO LED before or during the fire. A mouse bolts at the first
             # light/motion and breaks contact; the red LED only flashes AFTER, to confirm a body.
             # The stock waveform, compensated for the last stored battery reading, in bursts
-            # of up to 10 s. Each burst blocks; the rest of the firmware runs in the pauses
-            # between them. Progress is stored, so after a reset the shot carries on until
+            # of up to 10 s, back to back. Progress is stored, so after a reset the shot carries on until
             # ${shot_seconds} s of HV have been delivered, or ${shot_attempts} bursts have been tried.
             - lambda: |-
                 if (!id(hv_live)) {             // a new shot, not one cut short by a reset
@@ -199,11 +197,6 @@ esphome:
                       id(bursts_full) += 1;
                       id(save_now).execute();
                       shot_log_erase();
-                  - if:
-                      condition:
-                        lambda: 'return id(shot_hv_ms) < ${shot_seconds} * 1000 && id(bursts_tried) < ${shot_attempts};'
-                      then:
-                        - delay: ${shot_gap}
             - lambda: |-
                 const uint32_t total = millis() - id(shot_start_ms);
                 id(shot_total_s) = total / 1000.0f;
@@ -241,6 +234,7 @@ esphome:
             - lambda: 'id(shot_active) = false;'
 
       # --- now the non-urgent stuff ---
+      - wifi.enable:
       - light.turn_on:                            # green breathes while awake/reporting
           id: led_status
           effect: "Breathe"
@@ -390,6 +384,7 @@ wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
   fast_connect: true          # skip the full scan - faster join = shorter wake = less battery
+  enable_on_boot: false       # switched on after any shot, so the radio never loads the supply during it
   ap:
     ssid: "${node_name}-setup"
     password: !secret ap_password
@@ -399,9 +394,6 @@ api:
   encryption:
     key: !secret api_key
   on_client_connected:
-    - wait_until:                     # HA can connect between bursts: stay dark and awake
-        condition:
-          lambda: 'return !id(shot_active);'
     - light.turn_on:                  # solid green once HA is connected (stop the breathe)
         id: led_status
         brightness: 100%
