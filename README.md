@@ -261,16 +261,17 @@ survives deep sleep and battery changes.)
 
 ### Cold weather
 
-A test in a freezer showed the board resetting mid-shot, probably because cold batteries
-could not hold the load. As an attempt to fix this, a shot carries on after a reset while
-the plates are still bridged, until the full high-voltage time has been delivered: 20 s for
-a mouse trap, 120 s for a rat trap. It gives up after 60 bursts (rat: 300, `shot_attempts`
-in the board file). Either way a body on the plates counts as a kill. If it gave up,
-**HV brownout** stays at Problem: check that the animal is dead, then change or charge the
-batteries. If the plates are clear after a reset, it counts as an escape.
+Cold batteries may not be able to hold the load of the high voltage, so the board resets
+mid-shot. To cope with this, Wi-Fi stays off during a shot, and after a reset the shot
+carries on while the plates are still bridged, until the full high-voltage time has been
+delivered: 20 s for a mouse trap, 120 s for a rat trap. It gives up after 60 bursts (rat:
+300, `shot_attempts` in the board file). Either way a body on the plates counts as a kill.
+If it gave up, **HV brownout** stays at Problem: check that the animal is dead, then change
+or charge the batteries. If the plates are clear after a reset, it counts as an escape.
 
-In an earlier freezer test each burst was cut off after roughly half a second. This version
-has not been tested in the cold yet.
+Tested with a mouse trap on NiMH cells in a freezer at -18 °C: **this is too cold**. All 60
+bursts were cut off after 0.13 s, 7.8 of the 20 s in total, so do not rely on the trap
+there. Milder cold, such as +5 °C, has not been tested; we expect it to do much better.
 
 ## Configuration knobs
 
